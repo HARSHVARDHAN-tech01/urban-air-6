@@ -2,6 +2,59 @@ import { useCallback, useRef, useState } from 'react';
 import type { AirQualityData, LocationResult } from '@airwise/shared';
 import { fetchAirQuality, reverseLookupLocation } from '../lib/api.js';
 
+const AQ_FETCH_FALLBACK_MSG =
+  'Unable to fetch live air quality. Please check your connection or try a sample scenario.';
+
+function formatGeoError(geoErr: GeolocationPositionError): string {
+  return geoErr.code === geoErr.PERMISSION_DENIED
+    ? 'Location permission was declined. You can search any city above instead.'
+    : 'Unable to detect your GPS location right now. Please search a city above.';
+}
+
+async function resolveCoordsToLocation(
+  pos: GeolocationPosition,
+  onResolved: (loc: LocationResult) => Promise<void>,
+  onError: (msg: string) => void,
+  onDone: () => void,
+): Promise<void> {
+  try {
+    const loc = await reverseLookupLocation(pos.coords.latitude, pos.coords.longitude);
+    await onResolved(loc);
+  } catch (err) {
+    onError(err instanceof Error ? err.message : 'Could not load data for your GPS coordinates.');
+  } finally {
+    onDone();
+  }
+}
+
+interface FetchAqContext {
+  signal: AbortSignal;
+  onSuccess: (aq: AirQualityData) => void;
+  offlineFallback?: AirQualityData;
+  onError?: (msg: string) => void;
+  onStatus?: (msg: string) => void;
+}
+
+async function fetchLocationAqWithFallback(
+  loc: LocationResult,
+  ctx: FetchAqContext,
+): Promise<AirQualityData | null> {
+  try {
+    const resolved = await fetchAirQuality(loc, ctx.signal);
+    ctx.onSuccess(resolved);
+    ctx.onStatus?.(`Loaded live air quality for ${resolved.location.name}`);
+    return resolved;
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') return null;
+    if (ctx.offlineFallback) {
+      ctx.onSuccess(ctx.offlineFallback);
+      return ctx.offlineFallback;
+    }
+    ctx.onError?.(err instanceof Error ? err.message : AQ_FETCH_FALLBACK_MSG);
+    return null;
+  }
+}
+
 /**
  * Fetches live Open-Meteo air quality + weather data with stale-request AbortController
  * cancellation and graceful geolocation handling.
@@ -22,27 +75,15 @@ export function useAirQuality(initialData: AirQualityData | null) {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
-
       setIsLoadingAq(true);
       try {
-        const resolved = await fetchAirQuality(loc, controller.signal);
-        setAirQuality(resolved);
-        onStatus?.(`Loaded live air quality for ${resolved.location.name}`);
-        return resolved;
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          return null;
-        }
-        if (offlineFallback) {
-          setAirQuality(offlineFallback);
-          return offlineFallback;
-        }
-        onError?.(
-          err instanceof Error
-            ? err.message
-            : 'Unable to fetch live air quality. Please check your connection or try a sample scenario.',
-        );
-        return null;
+        return await fetchLocationAqWithFallback(loc, {
+          signal: controller.signal,
+          onSuccess: setAirQuality,
+          offlineFallback,
+          onError,
+          onStatus,
+        });
       } finally {
         setIsLoadingAq(false);
       }
@@ -58,25 +99,10 @@ export function useAirQuality(initialData: AirQualityData | null) {
       }
       setIsLocating(true);
       navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          try {
-            const loc = await reverseLookupLocation(pos.coords.latitude, pos.coords.longitude);
-            await onResolved(loc);
-          } catch (err) {
-            onError(
-              err instanceof Error ? err.message : 'Could not load data for your GPS coordinates.',
-            );
-          } finally {
-            setIsLocating(false);
-          }
-        },
+        (pos) => void resolveCoordsToLocation(pos, onResolved, onError, () => setIsLocating(false)),
         (geoErr) => {
           setIsLocating(false);
-          onError(
-            geoErr.code === geoErr.PERMISSION_DENIED
-              ? 'Location permission was declined. You can search any city above instead.'
-              : 'Unable to detect your GPS location right now. Please search a city above.',
-          );
+          onError(formatGeoError(geoErr));
         },
         { timeout: 10000, maximumAge: 300000 },
       );

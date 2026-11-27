@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  onError?: (error: Error, componentStack?: string) => void;
 }
 
 interface ErrorBoundaryState {
@@ -27,7 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('[AirWise ErrorBoundary]', error, info.componentStack);
+    this.props.onError?.(error, info.componentStack ?? undefined);
   }
 
   render() {

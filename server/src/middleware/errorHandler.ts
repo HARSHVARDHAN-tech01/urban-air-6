@@ -16,53 +16,72 @@ export class HttpError extends Error {
   }
 }
 
-export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response,
-  _next: NextFunction,
-): void {
-  if (res.headersSent) {
-    _next(err);
-    return;
-  }
+interface ErrorResponsePayload {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+function readNumericStatus(err: unknown): number | null {
+  if (typeof err !== 'object' || err === null || !('status' in err)) return null;
+  return typeof err.status === 'number' ? err.status : null;
+}
+
+const BODY_PARSER_ERROR_MAP: Record<number, ErrorResponsePayload> = {
+  413: {
+    status: 413,
+    body: {
+      error: 'Request payload exceeds the 256 KB limit.',
+      code: 'PAYLOAD_TOO_LARGE',
+    },
+  },
+  400: {
+    status: 400,
+    body: {
+      error: 'Malformed JSON request body.',
+      code: 'MALFORMED_JSON',
+    },
+  },
+};
+
+function resolveKnownError(err: unknown): ErrorResponsePayload | null {
   if (err instanceof ZodError) {
-    res.status(400).json({
-      error: 'Invalid request input.',
-      code: 'VALIDATION_ERROR',
-      details: err.issues.map((issue) => ({
-        path: issue.path.join('.'),
-        message: issue.message,
-      })),
-    });
-    return;
+    return {
+      status: 400,
+      body: {
+        error: 'Invalid request input.',
+        code: 'VALIDATION_ERROR',
+        details: err.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+    };
   }
-
   if (err instanceof HttpError) {
-    res.status(err.status).json({
-      error: err.message,
-      code: err.code,
-      ...(err.details ? { details: err.details } : {}),
-    });
+    return {
+      status: err.status,
+      body: {
+        error: err.message,
+        code: err.code,
+        ...(err.details ? { details: err.details } : {}),
+      },
+    };
+  }
+  const numericStatus = readNumericStatus(err);
+  return numericStatus !== null ? (BODY_PARSER_ERROR_MAP[numericStatus] ?? null) : null;
+}
+
+/** Central Express error handler returning structured JSON without stack trace leaks. */
+export function errorHandler(err: unknown, _req: Request, res: Response, next: NextFunction): void {
+  if (res.headersSent) {
+    next(err);
     return;
   }
 
-  if (typeof err === 'object' && err !== null && 'status' in err) {
-    const status = (err as { status?: unknown }).status;
-    if (status === 413) {
-      res.status(413).json({
-        error: 'Request payload exceeds the 256 KB limit.',
-        code: 'PAYLOAD_TOO_LARGE',
-      });
-      return;
-    }
-    if (status === 400) {
-      res.status(400).json({
-        error: 'Malformed JSON request body.',
-        code: 'MALFORMED_JSON',
-      });
-      return;
-    }
+  const resolved = resolveKnownError(err);
+  if (resolved) {
+    res.status(resolved.status).json(resolved.body);
+    return;
   }
 
   const message = err instanceof Error ? err.message : 'Unexpected server error';

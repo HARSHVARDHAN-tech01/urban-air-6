@@ -1,38 +1,39 @@
 # Code Quality & Architecture
 
-AirWise is engineered as a strictly typed, layered TypeScript monorepo (`shared`, `server`, `client`) with zero escape hatches and automated architectural boundary checks.
+AirWise is engineered as a strictly typed, layered TypeScript monorepo (`shared`, `server`, `client`, plus `api/` Vercel wrapper) with zero escape hatches and automated complexity, size, and architectural boundary checks. See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the full layer contract.
 
-## Monorepo Layer Architecture
+## Measured Code Quality Metrics
 
-```
-+-------------------------------------------------------------------+
-|                           /shared (Pure)                           |
-|  - Isomorphic domain math: AQI, Inversion, Schedule, CADR,        |
-|    Commute Dose, Community Pledges, Impact Explainer, Advisory     |
-|  - Lazy-loaded i18n bundles (en, hi, es, ar + RTL metadata)        |
-|  - Subpath `@airwise/shared/schemas` isolates Zod from browser     |
-+------------------------------+------------------------------------+
-                               |
-          +--------------------+--------------------+
-          v                                         v
-+------------------------+             +----------------------------+
-|         /server        |             |           /client          |
-| routes/ (HTTP validate)|             | components/ (Presentational|
-|   -> services/ (logic) |             |   -> hooks/ (state/effects)|
-|   -> clients/ (fetch & |             |   -> lib/ (API/storage)    |
-|      Gemini SDK only)  |             |                            |
-+------------------------+             +----------------------------+
-```
+<!-- EVIDENCE_QUALITY:START -->
+
+Captured via `node scripts/measure-quality.mjs` on `2026-11-27T18:16:18.298Z` across all `src/` files:
+
+| Metric                              | Before Phase 1 (`72` files) |            After Phase 1 (`96` files)             | Enforced Limit |
+| :---------------------------------- | :-------------------------: | :-----------------------------------------------: | :------------: |
+| Total strict rule violations        |             56              |                         0                         |       0        |
+| `complexity` violations             |             20              |                         0                         |     max 10     |
+| `max-lines-per-function` violations |             29              |                         0                         |     max 60     |
+| `max-lines` violations              |              6              |                         0                         |    max 250     |
+| `max-depth` violations              |              1              |                         0                         |     max 3      |
+| `max-params` violations             |              0              |                         0                         |     max 4      |
+| Largest source file (code lines)    | 409 (shared/src/schemas.ts) | 243 (server/src/services/fallbackData/builder.ts) |     <= 250     |
+
+<!-- EVIDENCE_QUALITY:END -->
 
 ## Strictly Enforced Engineering Standards
 
-1. **Strict TypeScript Everywhere**: All three packages (`shared/tsconfig.json`, `server/tsconfig.json`, `client/tsconfig.json`) enforce `"strict": true`, `"noUncheckedIndexedAccess": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`, and `"noImplicitReturns": true`.
-2. **Zero Suppressions Guarantee**: Both ESLint (`eslint.config.mjs`) and automated test invariants (`server/tests/integration.test.ts`) fail if any source file contains `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `eslint-disable`.
-3. **ESLint Architectural Boundaries (`--max-warnings 0`)**:
+1. **Strict TypeScript Everywhere**: All packages (`shared/tsconfig.json`, `server/tsconfig.json`, `server/tsconfig.typecheck.json`, `client/tsconfig.json`, root `tsconfig.json`) enforce `"strict": true`, `"noUncheckedIndexedAccess": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`, and `"noImplicitReturns": true`.
+2. **Zero Suppressions Guarantee**: ESLint (`eslint.config.mjs`) and automated static checks fail if any source file contains `any`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `eslint-disable`.
+3. **Strict Structural & Complexity Caps (`eslint.config.mjs`, errors on `src/` & `api/`)**:
+   - `complexity <= 10`
+   - `max-lines-per-function <= 60` (`skipBlankLines: true, skipComments: true`)
+   - `max-lines <= 250` (`skipBlankLines: true, skipComments: true`)
+   - `max-depth <= 3` and `max-params <= 4`
+   - `no-console` banned outside dedicated loggers (`server/src/utils/logger.ts`, `client/src/lib/logger.ts`) and build/verification scripts.
+4. **Architectural Import Boundaries**:
    - `shared/src/**` cannot import Node built-ins (`node:*`, `fs`, `path`, `http`) or framework packages (`express`, `react`).
    - `server/src/routes/**` cannot import `../clients/*` or `@google/genai` directly; HTTP handlers delegate strictly through `services/`.
-   - `client/src/components/**` cannot import `../lib/*` directly; UI components delegate side effects cleanly to `hooks/`.
-4. **Automated Pre-Commit & CI Parity**: `.prettierrc`, `.editorconfig`, Husky `.husky/pre-commit` (`lint-staged`), and `.github/workflows/ci.yml` verify formatting, linting, typing, builds, coverage, and E2E before every commit or merge.
-5. **Modular Maintainability**: Localized fallback plans (`server/src/services/fallbackData/{en,hi,es,ar}.ts`), modular translations (`shared/src/i18n/{en,hi,es,ar}.ts`), custom React hooks (`useAirQuality`, `useLocationSearch`, `usePlan`, `useChat`, `useLocale`, `useTheme`, `useSimulation`), and isolated domain calculators stay single-responsibility and testable in isolation.
+   - `client/src/components/**` and `client/src/containers/**` cannot import `../lib/*` directly; UI components delegate side effects cleanly to `hooks/`.
+5. **Single-Source Shared Logic**: Localized fallback payloads (`server/src/services/fallbackData/{en,hi,es,ar}.ts`) share a single parametrized generator (`server/src/services/fallbackData/builder.ts`), and `@airwise/shared/schemas` is modularized across `shared/src/schemas/*`.
 
 For live captured verification metrics across lint, types, bundle size, and coverage, see [docs/EVIDENCE.md](./docs/EVIDENCE.md). Architectural rationales are recorded in [docs/DECISIONS.md](./docs/DECISIONS.md).

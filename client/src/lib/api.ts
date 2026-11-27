@@ -7,6 +7,8 @@ import type {
   UserProfile,
 } from '@airwise/shared';
 
+const UNAVAILABLE_MSG = 'Service is temporarily unavailable. Please try again.';
+
 export class ApiRequestError extends Error {
   readonly isUnavailable: boolean;
   readonly status?: number;
@@ -19,10 +21,14 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  let response: Response;
+function extractErrorMessage(parsed: unknown): string {
+  if (typeof parsed !== 'object' || parsed === null || !('error' in parsed)) return '';
+  return typeof parsed.error === 'string' ? parsed.error.trim() : '';
+}
+
+async function performFetch(url: string, options?: RequestInit): Promise<Response> {
   try {
-    response = await fetch(url, {
+    return await fetch(url, {
       headers: {
         'Content-Type': 'application/json',
         ...(options?.headers ?? {}),
@@ -30,38 +36,24 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
       ...options,
     });
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw err;
-    }
-    throw new ApiRequestError('Service is temporarily unavailable. Please try again.', true);
+    if (err instanceof Error && err.name === 'AbortError') throw err;
+    throw new ApiRequestError(UNAVAILABLE_MSG, true);
   }
+}
 
+async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await performFetch(url, options);
   const parsed: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const serverMessage =
-      parsed &&
-      typeof parsed === 'object' &&
-      'error' in parsed &&
-      typeof (parsed as { error?: unknown }).error === 'string'
-        ? (parsed as { error: string }).error.trim()
-        : '';
 
-    if (serverMessage) {
-      throw new ApiRequestError(serverMessage, response.status >= 500, response.status);
-    }
-    throw new ApiRequestError(
-      'Service is temporarily unavailable. Please try again.',
-      true,
-      response.status,
-    );
+  if (!response.ok) {
+    const serverMessage = extractErrorMessage(parsed);
+    const message = serverMessage || UNAVAILABLE_MSG;
+    const isUnavailable = serverMessage ? response.status >= 500 : true;
+    throw new ApiRequestError(message, isUnavailable, response.status);
   }
 
   if (parsed === null) {
-    throw new ApiRequestError(
-      'Service is temporarily unavailable. Please try again.',
-      true,
-      response.status,
-    );
+    throw new ApiRequestError(UNAVAILABLE_MSG, true, response.status);
   }
   return parsed as T;
 }

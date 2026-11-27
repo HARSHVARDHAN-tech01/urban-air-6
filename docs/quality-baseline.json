@@ -1,0 +1,352 @@
+{
+  "measuredAt": "2026-11-27T17:48:39.770Z",
+  "fileCount": 72,
+  "totalViolations": 56,
+  "maxFileLines": 409,
+  "maxFilePath": "shared/src/schemas.ts",
+  "ruleCounts": {
+    "complexity": 20,
+    "max-lines-per-function": 29,
+    "max-lines": 6,
+    "max-depth": 1,
+    "max-params": 0
+  },
+  "offenders": [
+    {
+      "file": "client/src/App.tsx",
+      "line": 64,
+      "rule": "max-lines-per-function",
+      "message": "Function 'App' has too many lines (320). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/App.tsx",
+      "line": 64,
+      "rule": "complexity",
+      "message": "Function 'App' has a complexity of 29. Maximum allowed is 10."
+    },
+    {
+      "file": "client/src/App.tsx",
+      "line": 271,
+      "rule": "max-lines",
+      "message": "File has too many lines (380). Maximum allowed is 250."
+    },
+    {
+      "file": "client/src/components/AqiHero.tsx",
+      "line": 26,
+      "rule": "max-lines-per-function",
+      "message": "Function 'AqiGaugeSvg' has too many lines (85). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/AqiHero.tsx",
+      "line": 118,
+      "rule": "max-lines-per-function",
+      "message": "Function 'AqiHero' has too many lines (214). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/AqiHero.tsx",
+      "line": 118,
+      "rule": "complexity",
+      "message": "Function 'AqiHero' has a complexity of 12. Maximum allowed is 10."
+    },
+    {
+      "file": "client/src/components/AqiHero.tsx",
+      "line": 273,
+      "rule": "max-lines",
+      "message": "File has too many lines (318). Maximum allowed is 250."
+    },
+    {
+      "file": "client/src/components/ChatSection.tsx",
+      "line": 14,
+      "rule": "max-lines-per-function",
+      "message": "Function 'ChatSection' has too many lines (129). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/CommunityHub.tsx",
+      "line": 48,
+      "rule": "max-lines-per-function",
+      "message": "Function 'CommunityHub' has too many lines (123). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/CommuteComparison.tsx",
+      "line": 16,
+      "rule": "max-lines-per-function",
+      "message": "Function 'CommuteComparison' has too many lines (119). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/Header.tsx",
+      "line": 21,
+      "rule": "max-lines-per-function",
+      "message": "Function 'Header' has too many lines (89). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/HourlySchedule.tsx",
+      "line": 38,
+      "rule": "max-lines-per-function",
+      "message": "Function 'HourlySchedule' has too many lines (172). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/ImpactSection.tsx",
+      "line": 64,
+      "rule": "max-lines-per-function",
+      "message": "Function 'ComparisonBarPair' has too many lines (81). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/ImpactSection.tsx",
+      "line": 149,
+      "rule": "max-lines-per-function",
+      "message": "Function 'ImpactSection' has too many lines (143). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/ImpactSection.tsx",
+      "line": 266,
+      "rule": "max-lines",
+      "message": "File has too many lines (283). Maximum allowed is 250."
+    },
+    {
+      "file": "client/src/components/IndoorAirCenter.tsx",
+      "line": 19,
+      "rule": "max-lines-per-function",
+      "message": "Function 'IndoorAirCenter' has too many lines (179). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/LocationSearch.tsx",
+      "line": 14,
+      "rule": "max-lines-per-function",
+      "message": "Function 'LocationSearch' has too many lines (197). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/LocationSearch.tsx",
+      "line": 14,
+      "rule": "complexity",
+      "message": "Function 'LocationSearch' has a complexity of 15. Maximum allowed is 10."
+    },
+    {
+      "file": "client/src/components/PlanSection.tsx",
+      "line": 37,
+      "rule": "max-lines-per-function",
+      "message": "Function 'PlanSection' has too many lines (220). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/PlanSection.tsx",
+      "line": 275,
+      "rule": "max-lines",
+      "message": "File has too many lines (252). Maximum allowed is 250."
+    },
+    {
+      "file": "client/src/components/ProfileForm.tsx",
+      "line": 46,
+      "rule": "max-lines-per-function",
+      "message": "Function 'ProfileForm' has too many lines (260). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/components/ProfileForm.tsx",
+      "line": 268,
+      "rule": "max-lines",
+      "message": "File has too many lines (297). Maximum allowed is 250."
+    },
+    {
+      "file": "client/src/components/TipCard.tsx",
+      "line": 23,
+      "rule": "max-lines-per-function",
+      "message": "Function 'TipCard' has too many lines (65). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/hooks/useAirQuality.ts",
+      "line": 9,
+      "rule": "max-lines-per-function",
+      "message": "Function 'useAirQuality' has too many lines (83). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/hooks/useLocationSearch.ts",
+      "line": 18,
+      "rule": "max-lines-per-function",
+      "message": "Function 'useLocationSearch' has too many lines (123). Maximum allowed is 60."
+    },
+    {
+      "file": "client/src/lib/api.ts",
+      "line": 22,
+      "rule": "complexity",
+      "message": "Async function 'requestJson' has a complexity of 13. Maximum allowed is 10."
+    },
+    {
+      "file": "client/src/lib/storage.ts",
+      "line": 36,
+      "rule": "complexity",
+      "message": "Function 'loadPersistedState' has a complexity of 13. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/app.ts",
+      "line": 22,
+      "rule": "max-lines-per-function",
+      "message": "Function 'createApp' has too many lines (84). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/clients/openMeteoClient.ts",
+      "line": 88,
+      "rule": "complexity",
+      "message": "Function 'isUpstreamFailure' has a complexity of 18. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/clients/openMeteoClient.ts",
+      "line": 122,
+      "rule": "complexity",
+      "message": "Async function 'fetchJsonWithRetry' has a complexity of 15. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/clients/openMeteoClient.ts",
+      "line": 143,
+      "rule": "max-depth",
+      "message": "Blocks are nested too deeply (4). Maximum allowed is 3."
+    },
+    {
+      "file": "server/src/middleware/errorHandler.ts",
+      "line": 19,
+      "rule": "complexity",
+      "message": "Function 'errorHandler' has a complexity of 12. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/airQualityService.ts",
+      "line": 55,
+      "rule": "complexity",
+      "message": "Async function 'reverseGeocode' has a complexity of 11. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/airQualityService.ts",
+      "line": 90,
+      "rule": "complexity",
+      "message": "Function 'computeBestOutdoorWindow' has a complexity of 20. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/airQualityService.ts",
+      "line": 151,
+      "rule": "max-lines-per-function",
+      "message": "Async function 'fetchLiveAirQuality' has too many lines (101). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/services/airQualityService.ts",
+      "line": 151,
+      "rule": "complexity",
+      "message": "Async function 'fetchLiveAirQuality' has a complexity of 54. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/fallbackData/ar.ts",
+      "line": 4,
+      "rule": "max-lines-per-function",
+      "message": "Function 'buildArFallbackPayload' has too many lines (205). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/services/fallbackData/ar.ts",
+      "line": 4,
+      "rule": "complexity",
+      "message": "Function 'buildArFallbackPayload' has a complexity of 16. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/fallbackData/en.ts",
+      "line": 20,
+      "rule": "max-lines-per-function",
+      "message": "Function 'buildEnFallbackPayload' has too many lines (232). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/services/fallbackData/en.ts",
+      "line": 20,
+      "rule": "complexity",
+      "message": "Function 'buildEnFallbackPayload' has a complexity of 16. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/fallbackData/es.ts",
+      "line": 4,
+      "rule": "max-lines-per-function",
+      "message": "Function 'buildEsFallbackPayload' has too many lines (209). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/services/fallbackData/es.ts",
+      "line": 4,
+      "rule": "complexity",
+      "message": "Function 'buildEsFallbackPayload' has a complexity of 16. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/fallbackData/hi.ts",
+      "line": 4,
+      "rule": "max-lines-per-function",
+      "message": "Function 'buildHiFallbackPayload' has too many lines (205). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/services/fallbackData/hi.ts",
+      "line": 4,
+      "rule": "complexity",
+      "message": "Function 'buildHiFallbackPayload' has a complexity of 16. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/fallbackPlan.ts",
+      "line": 40,
+      "rule": "complexity",
+      "message": "Function 'buildFallbackPlan' has a complexity of 13. Maximum allowed is 10."
+    },
+    {
+      "file": "server/src/services/fallbackPlan.ts",
+      "line": 110,
+      "rule": "max-lines-per-function",
+      "message": "Function 'buildFallbackChatReply' has too many lines (63). Maximum allowed is 60."
+    },
+    {
+      "file": "server/src/services/fallbackPlan.ts",
+      "line": 110,
+      "rule": "complexity",
+      "message": "Function 'buildFallbackChatReply' has a complexity of 19. Maximum allowed is 10."
+    },
+    {
+      "file": "shared/src/impact.ts",
+      "line": 55,
+      "rule": "max-lines-per-function",
+      "message": "Function 'calculateImpactMetrics' has too many lines (166). Maximum allowed is 60."
+    },
+    {
+      "file": "shared/src/impact.ts",
+      "line": 55,
+      "rule": "complexity",
+      "message": "Function 'calculateImpactMetrics' has a complexity of 37. Maximum allowed is 10."
+    },
+    {
+      "file": "shared/src/inversion.ts",
+      "line": 22,
+      "rule": "max-lines-per-function",
+      "message": "Function 'detectInversionRisk' has too many lines (80). Maximum allowed is 60."
+    },
+    {
+      "file": "shared/src/inversion.ts",
+      "line": 22,
+      "rule": "complexity",
+      "message": "Function 'detectInversionRisk' has a complexity of 37. Maximum allowed is 10."
+    },
+    {
+      "file": "shared/src/schedule.ts",
+      "line": 41,
+      "rule": "max-lines-per-function",
+      "message": "Function 'buildHourlySchedule' has too many lines (65). Maximum allowed is 60."
+    },
+    {
+      "file": "shared/src/schedule.ts",
+      "line": 57,
+      "rule": "complexity",
+      "message": "Arrow function has a complexity of 20. Maximum allowed is 10."
+    },
+    {
+      "file": "shared/src/schemas.ts",
+      "line": 275,
+      "rule": "max-lines",
+      "message": "File has too many lines (409). Maximum allowed is 250."
+    },
+    {
+      "file": "shared/src/schemas.ts",
+      "line": 379,
+      "rule": "max-lines-per-function",
+      "message": "Function 'parseAndValidatePlanJson' has too many lines (74). Maximum allowed is 60."
+    },
+    {
+      "file": "shared/src/simulation.ts",
+      "line": 9,
+      "rule": "max-lines-per-function",
+      "message": "Function 'applySimulationMode' has too many lines (75). Maximum allowed is 60."
+    }
+  ]
+}

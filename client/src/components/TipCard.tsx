@@ -20,29 +20,61 @@ const COST_STYLES: Record<ActionTip['cost_level'], string> = {
   purifier_level: 'bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200',
 };
 
-export function TipCard({ tip, t, isAdopted, onToggleAdopt }: TipCardProps) {
+function TipBadges({ tip, t }: { tip: ActionTip; t: TranslationBundle }) {
   return (
-    <article
-      className={`flex flex-col justify-between rounded-xl border p-4 transition-all ${
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span
+        className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${COST_STYLES[tip.cost_level]}`}
+      >
+        {t.costLabels[tip.cost_level]}
+      </span>
+      <span
+        className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${EFFORT_STYLES[tip.effort_level]}`}
+      >
+        {t.effortLabels[tip.effort_level]}
+      </span>
+    </div>
+  );
+}
+
+function AdoptToggleButton({
+  t,
+  isAdopted,
+  onClick,
+}: {
+  t: TranslationBundle;
+  isAdopted: boolean;
+  onClick: () => void;
+}) {
+  const Icon = isAdopted ? CheckCircle2 : Circle;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isAdopted}
+      className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-bold transition-colors ${
         isAdopted
-          ? 'border-[var(--accent)] bg-[var(--accent)]/8 shadow-sm'
-          : 'border-[var(--border-color)] bg-[var(--bg-surface)]'
+          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+          : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
       }`}
     >
-      <div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span
-            className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${COST_STYLES[tip.cost_level]}`}
-          >
-            {t.costLabels[tip.cost_level]}
-          </span>
-          <span
-            className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${EFFORT_STYLES[tip.effort_level]}`}
-          >
-            {t.effortLabels[tip.effort_level]}
-          </span>
-        </div>
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{isAdopted ? t.adoptedActionLabel : t.adoptActionLabel}</span>
+    </button>
+  );
+}
 
+export function TipCard({ tip, t, isAdopted, onToggleAdopt }: TipCardProps) {
+  const cardSurface = isAdopted
+    ? 'border-[var(--accent)] bg-[var(--accent)]/8 shadow-sm'
+    : 'border-[var(--border-color)] bg-[var(--bg-surface)]';
+
+  return (
+    <article
+      className={`flex flex-col justify-between rounded-xl border p-4 transition-all ${cardSurface}`}
+    >
+      <div>
+        <TipBadges tip={tip} t={t} />
         <h4 className="mt-2.5 text-base font-bold leading-snug">{tip.title}</h4>
         <p className="mt-1.5 text-sm leading-relaxed">{tip.action}</p>
 
@@ -67,23 +99,7 @@ export function TipCard({ tip, t, isAdopted, onToggleAdopt }: TipCardProps) {
       </div>
 
       <div className="mt-3 pt-1">
-        <button
-          type="button"
-          onClick={() => onToggleAdopt(tip.id)}
-          aria-pressed={isAdopted}
-          className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-bold transition-colors ${
-            isAdopted
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
-              : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
-          }`}
-        >
-          {isAdopted ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <Circle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{isAdopted ? t.adoptedActionLabel : t.adoptActionLabel}</span>
-        </button>
+        <AdoptToggleButton t={t} isAdopted={isAdopted} onClick={() => onToggleAdopt(tip.id)} />
       </div>
     </article>
   );

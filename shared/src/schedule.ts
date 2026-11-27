@@ -1,5 +1,5 @@
 import { resolveEffectiveAqi } from './aqi.js';
-import { detectInversionRisk } from './inversion.js';
+import { detectInversionRisk, type InversionRiskResult } from './inversion.js';
 import type { AirQualityData, HourlyPoint, UserProfile } from './types.js';
 
 export type HourlyRecommendation = 'safe' | 'caution' | 'mask' | 'indoor';
@@ -20,8 +20,7 @@ export interface HourlyExposureSlot {
 }
 
 function parseHourNumber(isoTime: string): number | null {
-  const part = isoTime.slice(11, 13);
-  const num = Number(part);
+  const num = Number(isoTime.slice(11, 13));
   return Number.isFinite(num) ? num : null;
 }
 
@@ -32,6 +31,74 @@ function formatHourLabel(isoTime: string): string {
 function isInBestWindow(hourStr: string, bestStart?: string, bestEnd?: string): boolean {
   if (!bestStart || !bestEnd) return false;
   return hourStr >= bestStart && hourStr <= bestEnd;
+}
+
+function classifyRecommendation(
+  effectiveAqi: number,
+  pm25: number,
+  inversionLevel: InversionRiskResult['level'],
+  hasSensitivity: boolean,
+): HourlyRecommendation {
+  const severeLimit = hasSensitivity ? 175 : 205;
+  const maskLimit = hasSensitivity ? 110 : 140;
+  const cautionLimit = hasSensitivity ? 60 : 90;
+
+  if (effectiveAqi >= severeLimit || (inversionLevel === 'severe' && pm25 >= 120)) {
+    return 'indoor';
+  }
+  if (effectiveAqi >= maskLimit) return 'mask';
+  if (effectiveAqi >= cautionLimit) return 'caution';
+  return 'safe';
+}
+
+function classifyVentilation(
+  effectiveAqi: number,
+  inBestWindow: boolean,
+  inversionLevel: InversionRiskResult['level'],
+): VentilationAdvice {
+  if (effectiveAqi <= 100) return 'open_15m';
+  if (inBestWindow && effectiveAqi < 220 && inversionLevel !== 'severe') return 'brief_only';
+  return 'keep_sealed';
+}
+
+function buildHourlySlot(
+  pt: HourlyPoint,
+  airQuality: AirQualityData,
+  hasSensitivity: boolean,
+  exertionFactor: number,
+): HourlyExposureSlot {
+  const aqi = resolveEffectiveAqi(pt.usAqi, pt.pm25);
+  const pm25 = pt.pm25 ?? airQuality.current.pm25 ?? 65;
+  const wind = pt.windSpeedKmh ?? airQuality.current.windSpeedKmh ?? null;
+  const temp = pt.temperatureC ?? airQuality.current.temperatureC ?? null;
+  const hourLabel = formatHourLabel(pt.time);
+  const inBest = isInBestWindow(
+    hourLabel,
+    airQuality.bestOutdoorWindow?.startHour,
+    airQuality.bestOutdoorWindow?.endHour,
+  );
+  const inversion = detectInversionRisk({
+    pm25,
+    windSpeedKmh: wind,
+    temperatureC: temp,
+    humidityPct: airQuality.current.humidityPct,
+    localHour: parseHourNumber(pt.time),
+  });
+  const effectiveAqi = aqi ?? 120;
+
+  return {
+    time: pt.time,
+    hourLabel,
+    pm25: pt.pm25,
+    usAqi: aqi,
+    temperatureC: temp,
+    windSpeedKmh: wind,
+    inversionLevel: inversion.level,
+    recommendation: classifyRecommendation(effectiveAqi, pm25, inversion.level, hasSensitivity),
+    ventilationAdvice: classifyVentilation(effectiveAqi, inBest, inversion.level),
+    predictedExposureUgHr: Math.round(pm25 * exertionFactor),
+    isBestWindow: inBest,
+  };
 }
 
 /**
@@ -50,65 +117,7 @@ export function buildHourlySchedule(
   const exertionFactor =
     profile.commuteMode === 'walk' || profile.commuteMode === 'bike' ? 1.25 : 0.95;
 
-  const points: HourlyPoint[] = airQuality.hourly.slice(0, 24);
-  const bestStart = airQuality.bestOutdoorWindow?.startHour;
-  const bestEnd = airQuality.bestOutdoorWindow?.endHour;
-
-  return points.map((pt) => {
-    const aqi = resolveEffectiveAqi(pt.usAqi, pt.pm25);
-    const pm25 = pt.pm25 ?? airQuality.current.pm25 ?? 65;
-    const wind = pt.windSpeedKmh ?? airQuality.current.windSpeedKmh ?? null;
-    const temp = pt.temperatureC ?? airQuality.current.temperatureC ?? null;
-    const localHour = parseHourNumber(pt.time);
-    const hourLabel = formatHourLabel(pt.time);
-
-    const inversion = detectInversionRisk({
-      pm25,
-      windSpeedKmh: wind,
-      temperatureC: temp,
-      humidityPct: airQuality.current.humidityPct,
-      localHour,
-    });
-
-    const effectiveAqi = aqi ?? 120;
-    const severeThreshold = hasSensitivity ? 175 : 205;
-    const maskThreshold = hasSensitivity ? 110 : 140;
-    const cautionThreshold = hasSensitivity ? 60 : 90;
-
-    let recommendation: HourlyRecommendation = 'safe';
-    if (effectiveAqi >= severeThreshold || (inversion.level === 'severe' && pm25 >= 120)) {
-      recommendation = 'indoor';
-    } else if (effectiveAqi >= maskThreshold) {
-      recommendation = 'mask';
-    } else if (effectiveAqi >= cautionThreshold) {
-      recommendation = 'caution';
-    }
-
-    let ventilationAdvice: VentilationAdvice = 'keep_sealed';
-    if (effectiveAqi <= 100) {
-      ventilationAdvice = 'open_15m';
-    } else if (
-      isInBestWindow(hourLabel, bestStart, bestEnd) &&
-      effectiveAqi < 220 &&
-      inversion.level !== 'severe'
-    ) {
-      ventilationAdvice = 'brief_only';
-    }
-
-    const predictedExposureUgHr = Math.round(pm25 * exertionFactor);
-
-    return {
-      time: pt.time,
-      hourLabel,
-      pm25: pt.pm25,
-      usAqi: aqi,
-      temperatureC: temp,
-      windSpeedKmh: wind,
-      inversionLevel: inversion.level,
-      recommendation,
-      ventilationAdvice,
-      predictedExposureUgHr,
-      isBestWindow: isInBestWindow(hourLabel, bestStart, bestEnd),
-    };
-  });
+  return airQuality.hourly
+    .slice(0, 24)
+    .map((pt) => buildHourlySlot(pt, airQuality, hasSensitivity, exertionFactor));
 }

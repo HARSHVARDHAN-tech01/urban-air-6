@@ -41,15 +41,155 @@ const RWA_CHECKLIST: readonly Record<Locale, string>[] = [
   },
 ];
 
+function HouseholdsSliderCard({
+  label,
+  households,
+  onChange,
+}: {
+  label: string;
+  households: number;
+  onChange: (val: number) => void;
+}) {
+  const householdsId = useId();
+  return (
+    <div className="surface-subtle p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={householdsId} className="text-xs font-bold">
+          {label}
+        </label>
+        <span className="text-sm font-extrabold tabular-nums">{households}</span>
+      </div>
+      <input
+        id={householdsId}
+        type="range"
+        min={1}
+        max={100}
+        value={households}
+        aria-valuetext={`${households} participating households`}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-1 h-8 w-full cursor-pointer"
+      />
+    </div>
+  );
+}
+
+function PledgeSelectionColumn({
+  t,
+  locale,
+  households,
+  onHouseholdsChange,
+  selectedPledges,
+  onTogglePledge,
+}: {
+  t: TranslationBundle;
+  locale: Locale;
+  households: number;
+  onHouseholdsChange: (val: number) => void;
+  selectedPledges: string[];
+  onTogglePledge: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-4 lg:col-span-7">
+      <HouseholdsSliderCard
+        label={t.householdsCountLabel}
+        households={households}
+        onChange={onHouseholdsChange}
+      />
+      <div className="space-y-2">
+        {COMMUNITY_PLEDGES.map((pledge) => {
+          const active = selectedPledges.includes(pledge.id);
+          const Icon = active ? CheckSquare : Square;
+          return (
+            <button
+              key={pledge.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onTogglePledge(pledge.id)}
+              className={`flex min-h-[48px] w-full items-start gap-3 rounded-xl border p-3 text-start transition-colors ${
+                active
+                  ? 'border-[var(--accent)] bg-[var(--accent)]/10'
+                  : 'border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]/40'
+              }`}
+            >
+              <Icon
+                className={`mt-0.5 h-5 w-5 shrink-0 ${active ? 'text-[var(--accent)]' : 'text-muted'}`}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-sm font-bold">{pledge.label[locale]}</p>
+                <p className="text-xs text-muted">{pledge.impactNote[locale]}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TotalsAndRwaChecklist({
+  t,
+  locale,
+  co2GramsDay,
+  pm25GramsDay,
+  checkedRwa,
+  onToggleRwa,
+}: {
+  t: TranslationBundle;
+  locale: Locale;
+  co2GramsDay: number;
+  pm25GramsDay: number;
+  checkedRwa: string[];
+  onToggleRwa: (key: string) => void;
+}) {
+  return (
+    <div className="space-y-4 lg:col-span-5">
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-4 tabular-nums">
+        <div>
+          <p className="text-xs text-muted">CO₂e Averted ({t.estimateBadge})</p>
+          <p className="mt-1 text-2xl font-extrabold text-[var(--accent)]">
+            {(co2GramsDay / 1000).toFixed(1)} kg/day
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-muted">PM2.5 Averted ({t.estimateBadge})</p>
+          <p className="mt-1 text-2xl font-extrabold">{pm25GramsDay} g/day</p>
+        </div>
+      </div>
+
+      <div className="surface-subtle p-4">
+        <h3 className="text-sm font-extrabold">{t.rwaChecklistTitle}</h3>
+        <ul className="mt-3 space-y-2">
+          {RWA_CHECKLIST.map((item) => {
+            const key = item.en;
+            const done = checkedRwa.includes(key);
+            return (
+              <li key={key}>
+                <label className="flex min-h-[40px] cursor-pointer items-start gap-2.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={done}
+                    onChange={() => onToggleRwa(key)}
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <span className={done ? 'line-through opacity-75' : ''}>{item[locale]}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Interactive community pledge tracker and RWA/School action checklist
  * computing collective CO₂e and PM2.5 averted totals.
  */
 export function CommunityHub({ t, locale, selectedPledges, onTogglePledge }: CommunityHubProps) {
-  const householdsId = useId();
   const [households, setHouseholds] = useState(10);
   const [checkedRwa, setCheckedRwa] = useState<string[]>([]);
-
   const totals = useMemo(
     () => calculateCommunityPledgeTotals(selectedPledges, households),
     [selectedPledges, households],
@@ -71,107 +211,28 @@ export function CommunityHub({ t, locale, selectedPledges, onTogglePledge }: Com
           </h2>
           <p className="mt-1 text-sm text-muted">{t.communityHubSubtitle}</p>
         </div>
-
         <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1 text-xs font-bold">
           {t.estimateBadge}
         </span>
       </div>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-12">
-        {/* Neighborhood Pledges */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="surface-subtle p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor={householdsId} className="text-xs font-bold">
-                {t.householdsCountLabel}
-              </label>
-              <span className="text-sm font-extrabold tabular-nums">{households}</span>
-            </div>
-            <input
-              id={householdsId}
-              type="range"
-              min={1}
-              max={100}
-              value={households}
-              aria-valuetext={`${households} participating households`}
-              onChange={(e) => setHouseholds(Number(e.target.value))}
-              className="mt-1 h-8 w-full cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-2">
-            {COMMUNITY_PLEDGES.map((pledge) => {
-              const active = selectedPledges.includes(pledge.id);
-              return (
-                <button
-                  key={pledge.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onTogglePledge(pledge.id)}
-                  className={`flex min-h-[48px] w-full items-start gap-3 rounded-xl border p-3 text-start transition-colors ${
-                    active
-                      ? 'border-[var(--accent)] bg-[var(--accent)]/10'
-                      : 'border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]/40'
-                  }`}
-                >
-                  {active ? (
-                    <CheckSquare
-                      className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Square className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
-                  )}
-                  <div>
-                    <p className="text-sm font-bold">{pledge.label[locale]}</p>
-                    <p className="text-xs text-muted">{pledge.impactNote[locale]}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Running Totals & RWA Checklist */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-4 tabular-nums">
-            <div>
-              <p className="text-xs text-muted">CO₂e Averted ({t.estimateBadge})</p>
-              <p className="mt-1 text-2xl font-extrabold text-[var(--accent)]">
-                {(totals.totalCo2SavedGramsDay / 1000).toFixed(1)} kg/day
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted">PM2.5 Averted ({t.estimateBadge})</p>
-              <p className="mt-1 text-2xl font-extrabold">
-                {totals.totalPm25AvertedGramsDay} g/day
-              </p>
-            </div>
-          </div>
-
-          <div className="surface-subtle p-4">
-            <h3 className="text-sm font-extrabold">{t.rwaChecklistTitle}</h3>
-            <ul className="mt-3 space-y-2">
-              {RWA_CHECKLIST.map((item) => {
-                const key = item.en;
-                const done = checkedRwa.includes(key);
-                return (
-                  <li key={key}>
-                    <label className="flex min-h-[40px] cursor-pointer items-start gap-2.5 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={done}
-                        onChange={() => toggleRwaItem(key)}
-                        className="mt-0.5 h-4 w-4 shrink-0"
-                      />
-                      <span className={done ? 'line-through opacity-75' : ''}>{item[locale]}</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
+        <PledgeSelectionColumn
+          t={t}
+          locale={locale}
+          households={households}
+          onHouseholdsChange={setHouseholds}
+          selectedPledges={selectedPledges}
+          onTogglePledge={onTogglePledge}
+        />
+        <TotalsAndRwaChecklist
+          t={t}
+          locale={locale}
+          co2GramsDay={totals.totalCo2SavedGramsDay}
+          pm25GramsDay={totals.totalPm25AvertedGramsDay}
+          checkedRwa={checkedRwa}
+          onToggleRwa={toggleRwaItem}
+        />
       </div>
     </section>
   );

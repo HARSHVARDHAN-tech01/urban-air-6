@@ -74,6 +74,8 @@ const NETWORK_ERROR_CODES = new Set([
   'UND_ERR_SOCKET',
 ]);
 
+const UPSTREAM_ERROR_NAMES = new Set(['AbortError', 'TimeoutError', 'FetchError']);
+
 export class UpstreamError extends Error {
   readonly statusCode?: number;
 
@@ -84,35 +86,58 @@ export class UpstreamError extends Error {
   }
 }
 
+function isDirectTransportError(err: Error): boolean {
+  if (UPSTREAM_ERROR_NAMES.has(err.name)) return true;
+  if (err instanceof TypeError || err instanceof SyntaxError) return true;
+  return (
+    err.message.startsWith('Upstream HTTP') || err.message.toLowerCase().includes('fetch failed')
+  );
+}
+
+function hasNetworkErrorCode(err: Error): boolean {
+  const errCode = 'code' in err ? err.code : undefined;
+  return typeof errCode === 'string' && NETWORK_ERROR_CODES.has(errCode);
+}
+
 /** Identifies upstream HTTP, timeout, abort, JSON-parse, or network transport failures. */
 export function isUpstreamFailure(err: unknown, depth = 0): boolean {
-  if (depth > 2 || !err || typeof err !== 'object') return false;
-  if (err instanceof UpstreamError) return true;
-
-  if (err instanceof Error) {
-    if (err.name === 'AbortError' || err.name === 'TimeoutError' || err.name === 'FetchError') {
-      return true;
-    }
-    if (err instanceof TypeError || err instanceof SyntaxError) {
-      return true;
-    }
-    if (
-      err.message.startsWith('Upstream HTTP') ||
-      err.message.toLowerCase().includes('fetch failed')
-    ) {
-      return true;
-    }
-    const errCode = (err as { code?: unknown }).code;
-    if (typeof errCode === 'string' && NETWORK_ERROR_CODES.has(errCode)) {
-      return true;
-    }
-    const errCause = (err as { cause?: unknown }).cause;
-    if (errCause !== undefined && isUpstreamFailure(errCause, depth + 1)) {
-      return true;
-    }
+  if (depth > 2 || !(err instanceof Error)) return false;
+  if (err instanceof UpstreamError || isDirectTransportError(err) || hasNetworkErrorCode(err)) {
+    return true;
   }
+  const errCause = 'cause' in err ? err.cause : undefined;
+  return errCause !== undefined && isUpstreamFailure(errCause, depth + 1);
+}
 
-  return false;
+function toUpstreamError(err: unknown, host: string): UpstreamError {
+  if (err instanceof UpstreamError) return err;
+  const detail = err instanceof Error ? `: ${err.message}` : '';
+  return new UpstreamError(`Upstream failure from ${host}${detail}`, undefined, err);
+}
+
+function isNonRetryableClientError(err: unknown): boolean {
+  return err instanceof UpstreamError && err.statusCode !== undefined && err.statusCode < 500;
+}
+
+async function fetchJsonOnce<T>(
+  url: string,
+  headers: Record<string, string>,
+  host: string,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', ...headers },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new UpstreamError(`Upstream HTTP ${response.status} from ${host}`, response.status);
+    }
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -128,54 +153,18 @@ async function fetchJsonWithRetry<T>(
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
     try {
-      const response = await fetch(url, {
-        headers: { Accept: 'application/json', ...headers },
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        const httpErr = new UpstreamError(
-          `Upstream HTTP ${response.status} from ${host}`,
-          response.status,
-        );
-        if (response.status >= 500 && attempt < maxAttempts) {
-          lastError = httpErr;
-          await new Promise((resolve) => setTimeout(resolve, RETRY_BASE_DELAY_MS * attempt));
-          continue;
-        }
-        throw httpErr;
-      }
-      return (await response.json()) as T;
+      return await fetchJsonOnce<T>(url, headers, host);
     } catch (err) {
-      if (err instanceof UpstreamError && err.statusCode !== undefined && err.statusCode < 500) {
-        throw err;
-      }
-      const wrapped =
-        err instanceof UpstreamError
-          ? err
-          : new UpstreamError(
-              err instanceof Error
-                ? `Upstream failure from ${host}: ${err.message}`
-                : `Upstream failure from ${host}`,
-              undefined,
-              err,
-            );
-      lastError = wrapped;
+      if (isNonRetryableClientError(err)) throw err;
+      lastError = toUpstreamError(err, host);
       if (attempt < maxAttempts) {
         await new Promise((resolve) => setTimeout(resolve, RETRY_BASE_DELAY_MS * attempt));
-        continue;
       }
-      throw wrapped;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
-  throw lastError instanceof UpstreamError
-    ? lastError
-    : new UpstreamError(`Upstream request failed for ${host}`, undefined, lastError);
+  throw toUpstreamError(lastError, host);
 }
 
 export async function fetchGeocodingRaw(query: string): Promise<GeocodingApiResponse> {

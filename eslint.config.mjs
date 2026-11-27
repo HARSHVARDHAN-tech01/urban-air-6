@@ -61,7 +61,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['server/src/utils/logger.ts', 'scripts/**/*.mjs'],
+    files: ['server/src/utils/logger.ts', 'client/src/lib/logger.ts', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -115,7 +115,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['client/src/components/**/*.{ts,tsx}'],
+    files: ['client/src/components/**/*.{ts,tsx}', 'client/src/containers/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -123,11 +123,22 @@ export default tseslint.config(
           patterns: [
             {
               group: ['../lib/*'],
-              message: 'Components must call hooks/ rather than importing lib/ directly.',
+              message:
+                'Components and containers must call hooks/ rather than importing lib/ directly.',
             },
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['shared/src/**/*.ts', 'server/src/**/*.ts', 'client/src/**/*.{ts,tsx}', 'api/**/*.ts'],
+    rules: {
+      complexity: ['error', { max: 10 }],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+      'max-depth': ['error', { max: 3 }],
+      'max-params': ['error', { max: 4 }],
     },
   },
   {

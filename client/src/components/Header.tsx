@@ -18,6 +18,73 @@ interface HeaderProps {
   onResetSaved: () => void;
 }
 
+function LocaleButtonGroup({
+  t,
+  locale,
+  onLocaleChange,
+}: Pick<HeaderProps, 't' | 'locale' | 'onLocaleChange'>) {
+  return (
+    <div
+      role="group"
+      aria-label={t.languageLabel}
+      className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5"
+    >
+      {SUPPORTED_LOCALES.map((code) => {
+        const meta = LOCALE_META[code];
+        const active = locale === code;
+        return (
+          <button
+            key={code}
+            type="button"
+            aria-pressed={active}
+            aria-label={`${meta.shortLabel} (${meta.nativeName})`}
+            onClick={() => onLocaleChange(code)}
+            className={`min-h-[38px] rounded-md px-2.5 text-xs font-bold transition-colors ${
+              active
+                ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
+            }`}
+          >
+            {meta.shortLabel}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ThemeToggleButton({
+  t,
+  isDark,
+  themePref,
+  onToggleTheme,
+}: {
+  t: TranslationBundle;
+  isDark: boolean;
+  themePref: ColorSchemePreference;
+  onToggleTheme: () => void;
+}) {
+  const modeSuffix = themePref === 'system' ? ` (${t.systemMode})` : '';
+  const modeLabel = isDark ? t.lightMode : t.darkMode;
+  return (
+    <button
+      type="button"
+      onClick={onToggleTheme}
+      aria-label={`${modeLabel}${modeSuffix} — ${t.themeToggleAria}`}
+      aria-pressed={isDark}
+      className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 text-xs"
+    >
+      {isDark ? (
+        <Sun className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <Moon className="h-4 w-4" aria-hidden="true" />
+      )}
+      <span>{modeLabel}</span>
+      {themePref === 'system' && <span className="text-[10px] opacity-75">({t.systemMode})</span>}
+    </button>
+  );
+}
+
 export function Header({
   t,
   locale,
@@ -28,8 +95,6 @@ export function Header({
   hasSavedData,
   onResetSaved,
 }: HeaderProps) {
-  const isDark = effectiveTheme === 'dark';
-
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
       <a href="#main-content" className="skip-link visually-hidden">
@@ -51,51 +116,13 @@ export function Header({
         </div>
 
         <nav aria-label="Workspace controls" className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label={t.languageLabel}
-            className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5"
-          >
-            {SUPPORTED_LOCALES.map((code) => {
-              const meta = LOCALE_META[code];
-              const active = locale === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={active}
-                  aria-label={`${meta.shortLabel} (${meta.nativeName})`}
-                  onClick={() => onLocaleChange(code)}
-                  className={`min-h-[38px] rounded-md px-2.5 text-xs font-bold transition-colors ${
-                    active
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
-                  }`}
-                >
-                  {meta.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={`${isDark ? t.lightMode : t.darkMode}${themePref === 'system' ? ` (${t.systemMode})` : ''} — ${t.themeToggleAria}`}
-            aria-pressed={isDark}
-            className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 text-xs"
-          >
-            {isDark ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>{isDark ? t.lightMode : t.darkMode}</span>
-            {themePref === 'system' && (
-              <span className="text-[10px] opacity-75">({t.systemMode})</span>
-            )}
-          </button>
-
+          <LocaleButtonGroup t={t} locale={locale} onLocaleChange={onLocaleChange} />
+          <ThemeToggleButton
+            t={t}
+            isDark={effectiveTheme === 'dark'}
+            themePref={themePref}
+            onToggleTheme={onToggleTheme}
+          />
           {hasSavedData && (
             <button
               type="button"
