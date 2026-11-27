@@ -92,8 +92,8 @@ function checkCoverageReports() {
     const total = summary.total;
     for (const metric of ['lines', 'branches', 'functions', 'statements']) {
       const pct = Number(total?.[metric]?.pct ?? 0);
-      if (pct < 85) {
-        throw new Error(`Workspace "${ws}" ${metric} coverage ${pct}% is below 85% threshold.`);
+      if (pct < 90) {
+        throw new Error(`Workspace "${ws}" ${metric} coverage ${pct}% is below 90% threshold.`);
       }
     }
     console.log(

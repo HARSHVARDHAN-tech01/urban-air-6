@@ -599,4 +599,161 @@ test.describe('AirWise E2E User Flows and HTTP Security Headers', () => {
       await context.close();
     }
   });
+
+  test('shows friendly search Retry recovery on 502 error, offline fallback badge, and keyboard-only flow', async ({
+    page,
+  }) => {
+    let searchAttempts = 0;
+    await page.route('**/api/locations/search*', async (route) => {
+      searchAttempts++;
+      if (searchAttempts === 1) {
+        await route.fulfill({
+          status: 502,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Upstream unavailable', code: 'UPSTREAM_ERROR' }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: [
+            {
+              id: 2,
+              name: 'Jaipur',
+              admin1: 'Rajasthan',
+              country: 'India',
+              latitude: 26.9124,
+              longitude: 75.7873,
+              timezone: 'Asia/Kolkata',
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.route('**/api/air-quality*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          location: {
+            name: 'Jaipur',
+            admin1: 'Rajasthan',
+            country: 'India',
+            latitude: 26.9124,
+            longitude: 75.7873,
+            timezone: 'Asia/Kolkata',
+          },
+          fetchedAt: '2026-11-27T08:00:00Z',
+          isLive: false,
+          sourceNote: 'Offline fallback active in E2E',
+          current: {
+            usAqi: 188,
+            europeanAqi: 96,
+            pm25: 108,
+            pm10: 162,
+            no2: 38,
+            o3: 29,
+            temperatureC: 17,
+            humidityPct: 62,
+            windSpeedKmh: 5,
+          },
+          hourly: [
+            { time: '2026-11-27T13:00', pm25: 78, usAqi: 163, temperatureC: 22, windSpeedKmh: 9 },
+            { time: '2026-11-27T14:00', pm25: 74, usAqi: 160, temperatureC: 23, windSpeedKmh: 10 },
+          ],
+          bestOutdoorWindow: {
+            startHour: '13:00',
+            endHour: '15:00',
+            avgPm25: 76,
+            avgAqi: 162,
+            note: 'Best daytime dip.',
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/plan', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          generatedAt: '2026-11-27T08:00:00Z',
+          locale: 'en',
+          source: 'fallback',
+          model: 'deterministic-fallback',
+          notice: 'Offline fallback plan generated for Jaipur.',
+          today_snapshot: {
+            aqi_category: 'Unhealthy (188)',
+            plain_language_meaning: 'Offline fallback active.',
+            who_is_most_at_risk: ['Asthma patients'],
+            key_pollutant_driver: 'PM2.5 108 µg/m³',
+            medical_disclaimer: 'Informational guidance only.',
+          },
+          daily_routine: {
+            morning: {
+              period: 'morning',
+              time_window: '06-10',
+              outdoor_safety: 'avoid',
+              mask_guidance: 'N95',
+              route_and_commute: 'Quiet lane',
+              tips: [],
+            },
+            afternoon: {
+              period: 'afternoon',
+              time_window: '13-15',
+              outdoor_safety: 'limit',
+              mask_guidance: 'N95',
+              route_and_commute: 'Brief trip',
+              tips: [],
+            },
+            evening: {
+              period: 'evening',
+              time_window: '18-22',
+              outdoor_safety: 'avoid',
+              mask_guidance: 'N95',
+              route_and_commute: 'Indoors',
+              tips: [],
+            },
+          },
+          indoor_hacks: [
+            {
+              id: 'h-mop',
+              title: 'Wet mop floors',
+              action: 'Use damp cloth',
+              why_it_matters: 'Cuts resuspended dust',
+              estimated_impact: 'Estimate: ~15%',
+              cost_level: 'free',
+              effort_level: 'low',
+              impact_tier: 'high',
+              impact_action_key: 'wet_mop',
+            },
+          ],
+          sustainable_alternatives: [],
+          community_actions: [],
+        }),
+      });
+    });
+
+    await page.goto('/');
+    const searchBox = page.getByRole('combobox');
+    await searchBox.focus();
+    await searchBox.fill('Jaipur');
+    await searchBox.press('Enter');
+
+    const retryBtn = page.getByRole('button', { name: 'Retry' });
+    await expect(retryBtn).toBeVisible();
+    await retryBtn.focus();
+    await retryBtn.press('Enter');
+
+    await expect(page.getByRole('heading', { name: /Jaipur/ })).toBeVisible();
+    await expect(page.getByText('Offline fallback plan generated for Jaipur.')).toBeVisible();
+
+    const freeFilter = page.getByRole('button', { name: 'Free (₹0)' });
+    await freeFilter.focus();
+    await freeFilter.press('Enter');
+    await expect(freeFilter).toHaveAttribute('aria-pressed', 'true');
+  });
 });

@@ -20,11 +20,11 @@ AirWise minimizes client bundle weight, upstream API latency, and token consumpt
 
 <!-- EVIDENCE_EFFICIENCY:START -->
 
-**Initial critical-path JS + CSS**: **96.54 KB gzipped** (325.31 KB uncompressed, budget `<= 100.00 KB`) • HTML: `0.46 KB` gzipped • Repo object store: **1245 KiB** (1.22 MiB) • Captured `2026-11-27T17:09:08.911Z`
+**Initial critical-path JS + CSS**: **98.41 KB gzipped** (332.34 KB uncompressed, budget `<= 100.00 KB`) • HTML: `0.47 KB` gzipped • Repo object store: **1428 KiB** (1.39 MiB) • Captured `2026-11-27T18:52:34.988Z`
 
 | Initial Critical-Path Asset        | Raw (KB) | Gzipped (KB) |
 | :--------------------------------- | :------: | :----------: |
-| `/assets/index-CnQnhQkG.js`        |  58.96   |    20.46     |
+| `/assets/index-COSOuDfO.js`        |  65.99   |    22.33     |
 | `/assets/react-vendor-CI6SGl1L.js` |  217.85  |    67.55     |
 | `/assets/index-Br3IRmYv.css`       |  48.51   |     8.53     |
 
