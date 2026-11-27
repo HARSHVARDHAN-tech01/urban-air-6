@@ -21,9 +21,58 @@ import {
 let cachedClient: GoogleGenAI | null = null;
 const planCache = new TtlCache<string, AirWisePlan>(5 * 60 * 1000, 100);
 
+export type ModelCallStatus = 'idle' | 'gemini_ok' | 'fallback_no_key' | 'fallback_error';
+
+let lastModelCallStatus: ModelCallStatus = config.geminiApiKey ? 'idle' : 'fallback_no_key';
+let lastModelCallAt: string | null = null;
+let modelVerified: boolean | null = null;
+let verifyAttempted = false;
+
+export function getGeminiStatus() {
+  return {
+    lastModelCallStatus,
+    lastModelCallAt,
+    modelVerified,
+  };
+}
+
+/**
+ * Queries the Gemini SDK model list once when an API key is configured
+ * to verify the configured GEMINI_MODEL exists on the account.
+ */
+export async function verifyConfiguredModel(): Promise<boolean | null> {
+  const client = getGenAIClient();
+  if (!client) {
+    modelVerified = null;
+    return null;
+  }
+  if (verifyAttempted) return modelVerified;
+  verifyAttempted = true;
+
+  try {
+    const pager = await client.models.list({ config: { pageSize: 50 } });
+    const target = `models/${config.geminiModel}`;
+    let found = false;
+    for await (const m of pager) {
+      if (m.name === target || m.name === config.geminiModel) {
+        found = true;
+        break;
+      }
+    }
+    modelVerified = found;
+  } catch {
+    modelVerified = null;
+  }
+  return modelVerified;
+}
+
 export function clearGeminiCaches(): void {
   planCache.clear();
   cachedClient = null;
+  lastModelCallStatus = config.geminiApiKey ? 'idle' : 'fallback_no_key';
+  lastModelCallAt = null;
+  modelVerified = null;
+  verifyAttempted = false;
 }
 
 function getGenAIClient(): GoogleGenAI | null {
@@ -56,6 +105,8 @@ export async function generatePersonalizedPlan(
 ): Promise<AirWisePlan> {
   const client = getGenAIClient();
   if (!client) {
+    lastModelCallStatus = 'fallback_no_key';
+    lastModelCallAt = new Date().toISOString();
     return buildFallbackPlan(
       airQuality,
       profile,
@@ -111,6 +162,8 @@ export async function generatePersonalizedPlan(
         notice: null,
       };
       planCache.set(cacheKey, planResult);
+      lastModelCallStatus = 'gemini_ok';
+      lastModelCallAt = planResult.generatedAt;
       return planResult;
     } catch (err) {
       lastError = err;
@@ -120,6 +173,8 @@ export async function generatePersonalizedPlan(
     }
   }
 
+  lastModelCallStatus = 'fallback_error';
+  lastModelCallAt = new Date().toISOString();
   return buildFallbackPlan(
     airQuality,
     profile,
@@ -158,6 +213,8 @@ export async function generateGroundedChatReply(params: {
 
   const client = getGenAIClient();
   if (!client) {
+    lastModelCallStatus = 'fallback_no_key';
+    lastModelCallAt = new Date().toISOString();
     const fallback = buildFallbackChatReply(message, airQuality, profile, locale);
     return {
       reply: fallback.reply,
@@ -179,6 +236,8 @@ export async function generateGroundedChatReply(params: {
         store: true,
       });
       if (interaction.output_text) {
+        lastModelCallStatus = 'gemini_ok';
+        lastModelCallAt = new Date().toISOString();
         return {
           reply: sanitizePlainText(interaction.output_text, true),
           interactionId: interaction.id,
@@ -211,6 +270,8 @@ export async function generateGroundedChatReply(params: {
     if (!interaction.output_text) {
       throw new Error('Empty chat response from Gemini');
     }
+    lastModelCallStatus = 'gemini_ok';
+    lastModelCallAt = new Date().toISOString();
     return {
       reply: sanitizePlainText(interaction.output_text, true),
       interactionId: interaction.id,
@@ -221,6 +282,8 @@ export async function generateGroundedChatReply(params: {
     if (config.nodeEnv !== 'test') {
       console.warn('[AirWise Gemini Chat] Falling back:', err);
     }
+    lastModelCallStatus = 'fallback_error';
+    lastModelCallAt = new Date().toISOString();
     const fallback = buildFallbackChatReply(message, airQuality, profile, locale);
     return {
       reply: fallback.reply,

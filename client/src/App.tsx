@@ -305,6 +305,7 @@ export function App() {
         role: 'assistant',
         content: response.reply,
         timestamp: new Date().toISOString(),
+        source: response.source,
       };
       setChatMessages([...nextHistory, assistantMsg]);
       if (response.interactionId) {

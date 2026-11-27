@@ -109,6 +109,7 @@ export const ChatMessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
   content: z.string().min(1).max(4000),
   timestamp: z.string(),
+  source: z.enum(['gemini', 'fallback']).optional(),
 });
 
 export const ChatRequestSchema = z.object({

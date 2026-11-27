@@ -155,6 +155,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  source?: 'gemini' | 'fallback';
 }
 
 export interface ChatRequest {
