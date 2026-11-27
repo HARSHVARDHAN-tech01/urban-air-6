@@ -105,8 +105,8 @@ function checkCoverageReports() {
 checkTrackedRepoCleanliness();
 run('npm run lint');
 run('npm run format:check');
-run('npm run typecheck');
 run('npm run build');
+run('npm run typecheck');
 measureInitialBundle();
 if (!skipCoverage) {
   run('npm run test:coverage');

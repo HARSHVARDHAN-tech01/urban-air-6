@@ -84,6 +84,9 @@ export function createApp() {
   app.use('/api/air-quality', airQualityRouter);
   app.use('/api/plan', planRouter);
   app.use('/api/chat', chatRouter);
+  app.use('/api', (_req, _res, next) => {
+    next(new HttpError(404, 'API endpoint not found.', 'NOT_FOUND'));
+  });
 
   // Serve built client static assets in production / single-container deployments
   const clientDistDir = path.resolve(moduleDir, '../../client/dist');

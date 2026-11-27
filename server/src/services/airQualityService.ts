@@ -11,7 +11,10 @@ import {
   fetchGeocodingRaw,
   fetchReverseGeocodeRaw,
   fetchWeatherRaw,
+  isUpstreamFailure,
 } from '../clients/openMeteoClient.js';
+
+export { isUpstreamFailure };
 import { TtlCache } from '../utils/ttlCache.js';
 
 const geocodeCache = new TtlCache<string, LocationResult[]>(60 * 60 * 1000, 200);

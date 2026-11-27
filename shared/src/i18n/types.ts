@@ -127,5 +127,7 @@ export interface TranslationBundle {
   clearSavedData: string;
   savedBanner: string;
   errorDismiss: string;
+  searchUnavailableError: string;
+  retryButton: string;
   medicalGuardrail: string;
 }

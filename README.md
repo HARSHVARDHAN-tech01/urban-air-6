@@ -105,15 +105,20 @@ npm run evidence             # Regenerates docs/EVIDENCE.md and updates metrics 
 1. **Vercel Build & Output Settings** (configured in [vercel.json](./vercel.json)):
    - **Root Directory**: Empty (repository root)
    - **Install Command**: `npm ci`
-   - **Build Command**: `npm run build -w client` (automatically runs [client/package.json](./client/package.json) `"prebuild": "tsc -p ../shared/tsconfig.json"` before compiling the Vite client bundle)
+   - **Build Command**: `npm run build --workspace=shared && npm run build:api && npm run build --workspace=client` (compiles `@airwise/shared`, bundles `server/src/vercel.ts` + `@airwise/shared` + server deps into self-contained `server/dist/api-bundle.cjs` with `esbuild`, then compiles `@airwise/client`)
    - **Output Directory**: `client/dist`
-   - **Serverless Function & Rewrites**: [api/index.ts](./api/index.ts) imports `createApp()` from `server/src/app.js`, includes `{server/src/**,shared/**}` via `functions["api/index.ts"].includeFiles`, and rewrites `/api/*` and `/health` to `/api` while serving `/index.html` for non-API routes.
-2. **Environment Variables** in Vercel Project Settings (all read strictly from `process.env`):
-   - `GEMINI_API_KEY` — optional Google Gemini API key (server-side only; when omitted, endpoints safely return deterministic offline fallbacks labeled `"Offline fallback"`)
+   - **Region & Function Config**: `"regions": ["bom1"]`, `"maxDuration": 10`, `"includeFiles": "server/dist/api-bundle.cjs"` for [api/index.ts](./api/index.ts), with rewrites routing `/api/*` and `/health` to `/api` and all frontend paths to `/index.html`
+2. **Environment Variables** in Vercel Project Settings (read strictly from `process.env`):
+   - `GEMINI_API_KEY` — optional Google Gemini API key (server-side only; when omitted, `/api/plan` and `/api/chat` serve deterministic localized fallbacks labeled `"Offline fallback"`)
    - `GEMINI_MODEL` — optional model override (defaults to `gemini-3.8-flash`)
    - `CORS_ORIGIN` — optional comma-separated allowed origins for custom domains (`VERCEL_URL`, `VERCEL_BRANCH_URL`, and `VERCEL_PROJECT_PRODUCTION_URL` are automatically trusted)
    - `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_API_MAX`, `RATE_LIMIT_AI_MAX` — optional rate-limit overrides (defaults in [.env.example](./.env.example))
 3. Push `main` to GitHub and redeploy.
+
+#### Vercel Troubleshooting (`500` on city search)
+
+- Check **`GET https://<your-app>.vercel.app/health`**: it should return `HTTP 200` JSON (`{ "status": "ok", ... }`). If `/health` returns HTML or a plain `500`, open **Vercel → Logs / Functions → `api/index.ts`** and confirm **Root Directory** is **empty** and the build executed `npm run build:api`.
+- Verify upstream connectivity (`geocoding-api.open-meteo.com`): transient upstream HTTP/timeout/network failures return structured JSON `HTTP 502` (`UPSTREAM_ERROR`) and trigger the client **Retry** prompt cleanly rather than `500`.
 
 ### Option B — Deploy to Google Cloud Run / Render (`Dockerfile`)
 

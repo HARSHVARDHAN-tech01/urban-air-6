@@ -7,20 +7,63 @@ import type {
   UserProfile,
 } from '@airwise/shared';
 
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options?.headers ?? {}),
-    },
-    ...options,
-  });
+export class ApiRequestError extends Error {
+  readonly isUnavailable: boolean;
+  readonly status?: number;
 
-  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) {
-    throw new Error(data.error || `Request failed with status ${response.status}`);
+  constructor(message: string, isUnavailable: boolean, status?: number) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.isUnavailable = isUnavailable;
+    this.status = status;
   }
-  return data;
+}
+
+async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.headers ?? {}),
+      },
+      ...options,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw err;
+    }
+    throw new ApiRequestError('Service is temporarily unavailable. Please try again.', true);
+  }
+
+  const parsed: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const serverMessage =
+      parsed &&
+      typeof parsed === 'object' &&
+      'error' in parsed &&
+      typeof (parsed as { error?: unknown }).error === 'string'
+        ? (parsed as { error: string }).error.trim()
+        : '';
+
+    if (serverMessage) {
+      throw new ApiRequestError(serverMessage, response.status >= 500, response.status);
+    }
+    throw new ApiRequestError(
+      'Service is temporarily unavailable. Please try again.',
+      true,
+      response.status,
+    );
+  }
+
+  if (parsed === null) {
+    throw new ApiRequestError(
+      'Service is temporarily unavailable. Please try again.',
+      true,
+      response.status,
+    );
+  }
+  return parsed as T;
 }
 
 export async function searchCities(query: string, signal?: AbortSignal): Promise<LocationResult[]> {

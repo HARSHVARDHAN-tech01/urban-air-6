@@ -1,7 +1,11 @@
 import { Router } from 'express';
-import { z } from 'zod';
+import { ZodError, z } from 'zod';
 import { HttpError } from '../middleware/errorHandler.js';
-import { reverseGeocode, searchLocations } from '../services/airQualityService.js';
+import {
+  isUpstreamFailure,
+  reverseGeocode,
+  searchLocations,
+} from '../services/airQualityService.js';
 
 export const locationsRouter = Router();
 
@@ -20,7 +24,11 @@ locationsRouter.get('/search', async (req, res, next) => {
     const results = await searchLocations(q);
     res.json({ results });
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith('Upstream HTTP')) {
+    if (err instanceof ZodError || err instanceof HttpError) {
+      next(err);
+      return;
+    }
+    if (isUpstreamFailure(err)) {
       next(new HttpError(502, 'Unable to reach location geocoding service.', 'UPSTREAM_ERROR'));
       return;
     }
@@ -34,6 +42,14 @@ locationsRouter.get('/reverse', async (req, res, next) => {
     const location = await reverseGeocode(lat, lon);
     res.json({ location });
   } catch (err) {
+    if (err instanceof ZodError || err instanceof HttpError) {
+      next(err);
+      return;
+    }
+    if (isUpstreamFailure(err)) {
+      next(new HttpError(502, 'Unable to reach location geocoding service.', 'UPSTREAM_ERROR'));
+      return;
+    }
     next(err);
   }
 });

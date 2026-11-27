@@ -176,6 +176,9 @@ export const ES_TRANSLATIONS: TranslationBundle = {
   clearSavedData: 'Restablecer datos',
   savedBanner: 'Se restauró tu perfil y último plan guardados en este dispositivo.',
   errorDismiss: 'Cerrar',
+  searchUnavailableError:
+    'El servicio de ubicación no está disponible temporalmente. Inténtalo de nuevo.',
+  retryButton: 'Reintentar',
   medicalGuardrail:
     'Guía informativa solamente, no consejo médico. Consulta a un médico por asma o síntomas persistentes.',
 };

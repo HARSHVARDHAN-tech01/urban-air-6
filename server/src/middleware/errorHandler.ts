@@ -22,6 +22,10 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
   if (err instanceof ZodError) {
     res.status(400).json({
       error: 'Invalid request input.',

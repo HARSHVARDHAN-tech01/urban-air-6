@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { LocationResult } from '@airwise/shared';
-import { searchCities } from '../lib/api.js';
+import { ApiRequestError, searchCities } from '../lib/api.js';
+
+type FailedAttempt = {
+  mode: 'autocomplete' | 'submit';
+  query: string;
+};
+
+export type SearchErrorKind = 'unavailable' | 'not_found' | 'custom' | null;
+
+const FRIENDLY_UNAVAILABLE = 'Location service is temporarily unavailable. Please try again.';
 
 /**
  * Manages debounced (300ms) city search queries, AbortController cancellation,
- * dropdown suggestions, and submit lookups for `LocationSearch`.
+ * dropdown suggestions, retry recovery, and submit lookups for `LocationSearch`.
  */
 export function useLocationSearch() {
   const [query, setQuery] = useState('');
@@ -13,6 +22,23 @@ export function useLocationSearch() {
   const [isSearching, setIsSearching] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchErrorKind, setSearchErrorKind] = useState<SearchErrorKind>(null);
+  const [failedAttempt, setFailedAttempt] = useState<FailedAttempt | null>(null);
+
+  const recordFailure = useCallback(
+    (err: unknown, mode: 'autocomplete' | 'submit', attemptedQuery: string) => {
+      if (err instanceof ApiRequestError && !err.isUnavailable) {
+        setSearchError(err.message);
+        setSearchErrorKind('custom');
+        setFailedAttempt(null);
+        return;
+      }
+      setSearchError(FRIENDLY_UNAVAILABLE);
+      setSearchErrorKind('unavailable');
+      setFailedAttempt({ mode, query: attemptedQuery });
+    },
+    [],
+  );
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -20,6 +46,8 @@ export function useLocationSearch() {
       setResults([]);
       setIsOpen(false);
       setSearchError(null);
+      setSearchErrorKind(null);
+      setFailedAttempt(null);
       return;
     }
 
@@ -27,6 +55,8 @@ export function useLocationSearch() {
     const timer = window.setTimeout(async () => {
       setIsSearching(true);
       setSearchError(null);
+      setSearchErrorKind(null);
+      setFailedAttempt(null);
       try {
         const hits = await searchCities(trimmed, controller.signal);
         setResults(hits);
@@ -34,7 +64,7 @@ export function useLocationSearch() {
         setActiveIndex(-1);
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return;
-        setSearchError(err instanceof Error ? err.message : 'City lookup failed');
+        recordFailure(err, 'autocomplete', trimmed);
         setResults([]);
         setIsOpen(false);
       } finally {
@@ -46,28 +76,60 @@ export function useLocationSearch() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, recordFailure]);
 
   const submitDirectLookup = useCallback(
     async (trimmedQuery: string): Promise<LocationResult | null> => {
       setIsSearching(true);
       setSearchError(null);
+      setSearchErrorKind(null);
+      setFailedAttempt(null);
       try {
         const hits = await searchCities(trimmedQuery);
         const first = hits[0] ?? null;
         if (!first) {
           setSearchError('No matching city found. Try another spelling or nearby city.');
+          setSearchErrorKind('not_found');
         }
         return first;
       } catch (err) {
-        setSearchError(err instanceof Error ? err.message : 'Search failed');
+        recordFailure(err, 'submit', trimmedQuery);
         return null;
       } finally {
         setIsSearching(false);
       }
     },
-    [],
+    [recordFailure],
   );
+
+  const retrySearch = useCallback(async (): Promise<LocationResult | null> => {
+    const attempt = failedAttempt;
+    const retryQuery = attempt?.query || query.trim();
+    if (retryQuery.length < 2) return null;
+
+    if (attempt?.mode === 'submit') {
+      return submitDirectLookup(retryQuery);
+    }
+
+    setIsSearching(true);
+    setSearchError(null);
+    setSearchErrorKind(null);
+    setFailedAttempt(null);
+    try {
+      const hits = await searchCities(retryQuery);
+      setResults(hits);
+      setIsOpen(hits.length > 0);
+      setActiveIndex(-1);
+      return null;
+    } catch (err) {
+      recordFailure(err, 'autocomplete', retryQuery);
+      setResults([]);
+      setIsOpen(false);
+      return null;
+    } finally {
+      setIsSearching(false);
+    }
+  }, [failedAttempt, query, recordFailure, submitDirectLookup]);
 
   return {
     query,
@@ -79,6 +141,9 @@ export function useLocationSearch() {
     activeIndex,
     setActiveIndex,
     searchError,
+    searchErrorKind,
+    canRetry: failedAttempt !== null,
+    retrySearch,
     submitDirectLookup,
   };
 }

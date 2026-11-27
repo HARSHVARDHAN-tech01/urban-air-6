@@ -137,6 +137,70 @@ describe('Core UI Components and WCAG Accessibility', () => {
     await expectNoAxeViolations(container);
   });
 
+  it('shows friendly message with Retry button in aria-live region when search API returns non-JSON 500 or is unreachable', async () => {
+    const onSelect = vi.fn();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response('<html><body>500 FUNCTION_INVOCATION_FAILED</body></html>', { status: 500 }),
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: [
+              {
+                id: 1,
+                name: 'New Delhi',
+                admin1: 'Delhi',
+                country: 'India',
+                latitude: 28.61,
+                longitude: 77.2,
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = render(
+      <LocationSearch
+        t={EN_TRANSLATIONS}
+        onSelectLocation={onSelect}
+        onUseMyLocation={vi.fn()}
+        isLocating={false}
+        isLoadingAq={false}
+      />,
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'New Delhi' } });
+
+    await act(async () => {
+      fireEvent.submit(input.closest('form')!);
+    });
+
+    const liveRegion = container.querySelector('[aria-live="polite"]');
+    expect(liveRegion).toBeTruthy();
+    expect(liveRegion?.textContent).toContain(EN_TRANSLATIONS.searchUnavailableError);
+    expect(liveRegion?.textContent).not.toContain('status 500');
+
+    // Retry while still unreachable keeps friendly message without crashing or showing raw fetch error
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: EN_TRANSLATIONS.retryButton }));
+    });
+    expect(liveRegion?.textContent).toContain(EN_TRANSLATIONS.searchUnavailableError);
+    expect(liveRegion?.textContent).not.toContain('Failed to fetch');
+
+    // Retry after API recovers commits selection cleanly and clears error
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: EN_TRANSLATIONS.retryButton }));
+    });
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ name: 'New Delhi' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('triggers Household, Commute, Dwelling, Ventilation, Purifier, and Budget inputs cleanly in ProfileForm', async () => {
     const onChange = vi.fn();
     const onSubmit = vi.fn();

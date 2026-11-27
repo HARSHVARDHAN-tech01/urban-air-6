@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { z } from 'zod';
+import { ZodError, z } from 'zod';
 import { HttpError } from '../middleware/errorHandler.js';
-import { fetchLiveAirQuality } from '../services/airQualityService.js';
+import { fetchLiveAirQuality, isUpstreamFailure } from '../services/airQualityService.js';
 
 export const airQualityRouter = Router();
 
@@ -25,10 +25,11 @@ airQualityRouter.get('/', async (req, res, next) => {
     });
     res.json(data);
   } catch (err) {
-    if (
-      err instanceof Error &&
-      (err.message.startsWith('Upstream HTTP') || err.name === 'TimeoutError')
-    ) {
+    if (err instanceof ZodError || err instanceof HttpError) {
+      next(err);
+      return;
+    }
+    if (isUpstreamFailure(err)) {
       next(
         new HttpError(
           502,

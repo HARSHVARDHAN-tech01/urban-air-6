@@ -1,11 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build -w client",
+  "buildCommand": "npm run build --workspace=shared && npm run build:api && npm run build --workspace=client",
   "outputDirectory": "client/dist",
+  "regions": ["bom1"],
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{server/src/**,shared/**}"
+      "includeFiles": "server/dist/api-bundle.cjs",
+      "maxDuration": 10
     }
   },
   "rewrites": [

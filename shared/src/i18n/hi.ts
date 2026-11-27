@@ -176,6 +176,8 @@ export const HI_TRANSLATIONS: TranslationBundle = {
   clearSavedData: 'सहेजा डेटा रीसेट करें',
   savedBanner: 'इस डिवाइस से आपकी पिछली प्रोफ़ाइल और योजना लोड की गई है।',
   errorDismiss: 'बंद करें',
+  searchUnavailableError: 'लोकेशन सेवा अस्थायी रूप से उपलब्ध नहीं है। कृपया पुनः प्रयास करें।',
+  retryButton: 'पुनः प्रयास करें',
   medicalGuardrail:
     'यह केवल जानकारीपूर्ण मार्गदर्शन है, चिकित्सीय सलाह नहीं। अस्थमा, सीने में तकलीफ या लगातार लक्षणों के लिए डॉक्टर से मिलें।',
 };

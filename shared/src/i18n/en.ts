@@ -179,6 +179,8 @@ export const EN_TRANSLATIONS: TranslationBundle = {
   clearSavedData: 'Reset saved data',
   savedBanner: 'Restored your saved profile and last plan from this device.',
   errorDismiss: 'Dismiss',
+  searchUnavailableError: 'Location service is temporarily unavailable. Please try again.',
+  retryButton: 'Retry',
   medicalGuardrail:
     'Informational guidance only, not medical advice. Consult a qualified doctor for asthma, chest discomfort, or persistent symptoms.',
 };

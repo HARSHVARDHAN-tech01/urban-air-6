@@ -1,5 +1,3 @@
-import { createApp } from '../server/src/app.js';
-
-const app = createApp();
+import app from '../server/dist/api-bundle.cjs';
 
 export default app;

@@ -176,6 +176,8 @@ export const AR_TRANSLATIONS: TranslationBundle = {
   clearSavedData: 'إعادة ضبط البيانات',
   savedBanner: 'تمت استعادة ملفك وآخر خطة محفوظة على هذا الجهاز.',
   errorDismiss: 'إغلاق',
+  searchUnavailableError: 'خدمة الموقع غير متاحة مؤقتاً. يرجى المحاولة مرة أخرى.',
+  retryButton: 'إعادة المحاولة',
   medicalGuardrail:
     'إرشادات معلوماتية فقط وليست استشارة طبية. استشر طبيباً مختصاً لحالات الربو أو الأعراض المستمرة.',
 };

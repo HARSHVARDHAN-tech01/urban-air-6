@@ -31,6 +31,9 @@ export function LocationSearch({
     activeIndex,
     setActiveIndex,
     searchError,
+    searchErrorKind,
+    canRetry,
+    retrySearch,
     submitDirectLookup,
   } = useLocationSearch();
 
@@ -69,6 +72,13 @@ export function LocationSearch({
     const hit = await submitDirectLookup(trimmed);
     if (hit) commitSelection(hit);
   }
+
+  async function handleRetry() {
+    const hit = await retrySearch();
+    if (hit) commitSelection(hit);
+  }
+
+  const displayedError = searchErrorKind === 'unavailable' ? t.searchUnavailableError : searchError;
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (!isOpen || results.length === 0) return;
@@ -186,11 +196,26 @@ export function LocationSearch({
         </form>
       </div>
 
-      {searchError && (
-        <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
-          {searchError}
-        </p>
-      )}
+      <div aria-live="polite" aria-atomic="true" className="mt-2">
+        {displayedError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-2 text-xs font-medium text-red-700 dark:text-red-300"
+          >
+            <span>{displayedError}</span>
+            {canRetry && (
+              <button
+                type="button"
+                onClick={() => void handleRetry()}
+                disabled={isSearching || isLoadingAq}
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50 dark:border-red-700 dark:bg-red-950/60 dark:text-red-200 dark:hover:bg-red-900/60"
+              >
+                {t.retryButton}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
