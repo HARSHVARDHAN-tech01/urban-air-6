@@ -62,6 +62,11 @@ export default tseslint.config(
   },
   {
     files: ['server/src/utils/logger.ts', 'scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
     rules: {
       'no-console': 'off',
     },

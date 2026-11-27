@@ -290,14 +290,14 @@ describe('Full AirWise App end-to-end client flow and WCAG axe check', () => {
     fireEvent.click(screen.getByRole('button', { name: EN_TRANSLATIONS.clearSavedData }));
 
     // Hindi switch
-    fireEvent.click(screen.getByRole('button', { name: 'हिन्दी' }));
+    fireEvent.click(screen.getByRole('button', { name: /हिन्दी/ }));
     await waitFor(() => {
       expect(screen.getByText('सर्दियों के स्मॉग में सुरक्षित सांस लें')).toBeTruthy();
       expect(document.documentElement.dir).toBe('ltr');
     });
 
     // Arabic RTL switch
-    fireEvent.click(screen.getByRole('button', { name: 'العربية' }));
+    fireEvent.click(screen.getByRole('button', { name: /العربية/ }));
     await waitFor(() => {
       expect(document.documentElement.lang).toBe('ar');
       expect(document.documentElement.dir).toBe('rtl');

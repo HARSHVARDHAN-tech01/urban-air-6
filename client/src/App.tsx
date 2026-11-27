@@ -278,7 +278,12 @@ export function App() {
           </div>
 
           <Suspense
-            fallback={<div className="mt-4 h-20 animate-pulse rounded-xl bg-[var(--bg-subtle)]" />}
+            fallback={
+              <div
+                className="mt-4 h-[304px] animate-pulse rounded-xl bg-[var(--bg-subtle)] sm:h-[116px]"
+                aria-hidden="true"
+              />
+            }
           >
             <DemoScenarios
               t={t}
@@ -290,7 +295,17 @@ export function App() {
           <SimulatorControls t={t} mode={simulationMode} onChangeMode={handleSimulationChange} />
         </section>
 
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            (displayedAirQuality?.current.usAqi ?? 0) >= 201 ||
+            (displayedAirQuality?.current.pm25 ?? 0) >= 125 ? (
+              <div
+                className="mt-5 h-[180px] animate-pulse rounded-2xl bg-[var(--bg-subtle)]"
+                aria-hidden="true"
+              />
+            ) : null
+          }
+        >
           <EmergencyAdvisory airQuality={displayedAirQuality} locale={locale} />
         </Suspense>
         <AqiHero t={t} locale={locale} airQuality={displayedAirQuality} isLoading={isLoadingAq} />

@@ -46,7 +46,7 @@ describe('Core UI Components and WCAG Accessibility', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'العربية' }));
+    fireEvent.click(screen.getByRole('button', { name: /العربية/ }));
     expect(onLocale).toHaveBeenCalledWith('ar');
 
     fireEvent.click(screen.getByRole('button', { name: /Toggle color theme/i }));

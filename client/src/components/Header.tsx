@@ -64,7 +64,7 @@ export function Header({
                   key={code}
                   type="button"
                   aria-pressed={active}
-                  aria-label={meta.nativeName}
+                  aria-label={`${meta.shortLabel} (${meta.nativeName})`}
                   onClick={() => onLocaleChange(code)}
                   className={`min-h-[38px] rounded-md px-2.5 text-xs font-bold transition-colors ${
                     active
@@ -81,7 +81,7 @@ export function Header({
           <button
             type="button"
             onClick={onToggleTheme}
-            aria-label={t.themeToggleAria}
+            aria-label={`${isDark ? t.lightMode : t.darkMode}${themePref === 'system' ? ` (${t.systemMode})` : ''} — ${t.themeToggleAria}`}
             aria-pressed={isDark}
             className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 text-xs"
           >

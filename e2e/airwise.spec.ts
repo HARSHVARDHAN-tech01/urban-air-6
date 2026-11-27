@@ -290,7 +290,7 @@ test.describe('AirWise E2E User Flows and HTTP Security Headers', () => {
     await expect(page.getByText('Outdoor sports should wait until midday cleanly.')).toBeVisible();
 
     // Switch to Arabic and confirm full RTL document transition + reload persistence
-    await page.getByRole('button', { name: 'العربية' }).click();
+    await page.getByRole('button', { name: /العربية/ }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');

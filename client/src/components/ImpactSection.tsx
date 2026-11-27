@@ -86,7 +86,7 @@ function ComparisonBarPair({
     <div className="surface-subtle space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold">{title}</h3>
-        <span className="rounded-md bg-[var(--accent)]/15 px-2.5 py-0.5 text-xs font-bold text-[var(--accent)] tabular-nums">
+        <span className="rounded-md bg-[var(--accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--accent-contrast)] tabular-nums">
           {savingsBadge}
         </span>
       </div>
