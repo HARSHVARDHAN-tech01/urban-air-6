@@ -20,7 +20,7 @@ AirWise minimizes client bundle weight, upstream API latency, and token consumpt
 
 <!-- EVIDENCE_EFFICIENCY:START -->
 
-**Initial critical-path JS + CSS**: **98.41 KB gzipped** (332.34 KB uncompressed, budget `<= 100.00 KB`) • HTML: `0.47 KB` gzipped • Repo object store: **1428 KiB** (1.39 MiB) • Captured `2026-11-27T18:52:34.988Z`
+**Initial critical-path JS + CSS**: **98.41 KB gzipped** (332.34 KB uncompressed, budget `<= 100.00 KB`) • HTML: `0.47 KB` gzipped • Repo object store: **1557 KiB** (1.52 MiB) • Captured `2026-11-27T19:07:21.430Z`
 
 | Initial Critical-Path Asset        | Raw (KB) | Gzipped (KB) |
 | :--------------------------------- | :------: | :----------: |
@@ -28,7 +28,7 @@ AirWise minimizes client bundle weight, upstream API latency, and token consumpt
 | `/assets/react-vendor-CI6SGl1L.js` |  217.85  |    67.55     |
 | `/assets/index-Br3IRmYv.css`       |  48.51   |     8.53     |
 
-**Lighthouse Production Scores**: Performance **100/100** | Accessibility **100/100** | Best Practices **100/100** | SEO **100/100** (FCP 0.9 s, LCP 0.9 s, CLS 0, TBT 20 ms)
+**Lighthouse Production Scores**: Performance **100/100** | Accessibility **100/100** | Best Practices **100/100** | SEO **100/100** (FCP 1.0 s, LCP 1.0 s, CLS 0, TBT 20 ms)
 <!-- EVIDENCE_EFFICIENCY:END -->
 
 See [docs/lighthouse-summary.md](./docs/lighthouse-summary.md) and [docs/EVIDENCE.md](./docs/EVIDENCE.md) for raw measurements.

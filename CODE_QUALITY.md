@@ -6,7 +6,7 @@ AirWise is engineered as a strictly typed, layered TypeScript monorepo (`shared`
 
 <!-- EVIDENCE_QUALITY:START -->
 
-Captured via `node scripts/measure-quality.mjs` on `2026-11-27T18:16:18.298Z` across all `src/` files:
+Captured via `node scripts/measure-quality.mjs` on `2026-11-27T18:54:15.538Z` across all `src/` files:
 
 | Metric                              | Before Phase 1 (`72` files) |            After Phase 1 (`96` files)             | Enforced Limit |
 | :---------------------------------- | :-------------------------: | :-----------------------------------------------: | :------------: |
