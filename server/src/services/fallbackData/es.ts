@@ -55,7 +55,8 @@ export function buildEsFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
             title: 'Traslade ejercicio y recados a la ventana más limpia de la tarde',
             action: `La inversión matutina atrapa el humo. Mueva actividades exteriores a ${bestWindowText}.`,
             why_it_matters: 'El aire frío bloquea las emisiones cerca del suelo hasta el mediodía.',
-            estimated_impact: 'Estimación: evita la inversión matutina y reduce ~25–30% la exposición PM2.5 exterior.',
+            estimated_impact:
+              'Estimación: evita la inversión matutina y reduce ~25–30% la exposición PM2.5 exterior.',
             cost_level: 'free',
             effort_level: 'low',
             impact_tier: 'high',
@@ -138,7 +139,8 @@ export function buildEsFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
         action: profile.homeType.hasAirPurifier
           ? 'Colóquelo a 30 cm de paredes en el dormitorio con puertas cerradas y limpie el prefiltro.'
           : 'Una 4 filtros MERV-13 a un ventilador de caja con cinta ancha para limpiar una habitación.',
-        why_it_matters: 'Solo la filtración mecánica captura eficazmente partículas ultrafinas PM2.5.',
+        why_it_matters:
+          'Solo la filtración mecánica captura eficazmente partículas ultrafinas PM2.5.',
         estimated_impact: 'Estimación: reduce PM2.5 en habitación cerrada entre ~45–50%.',
         cost_level: profile.homeType.hasAirPurifier ? 'free' : 'purifier_level',
         effort_level: 'medium',
@@ -149,7 +151,8 @@ export function buildEsFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
         id: 'hack-plants-caveat',
         title: 'Plantas de interior: bienestar sí, filtro de smog no',
         action: 'Disfrute plantas sin exceso de riego (moho) y confíe en sellado y filtros HEPA.',
-        why_it_matters: 'Estudios confirman que las macetas eliminan una fracción insignificante de PM2.5.',
+        why_it_matters:
+          'Estudios confirman que las macetas eliminan una fracción insignificante de PM2.5.',
         estimated_impact: 'Estimación: ~0% de reducción directa de PM2.5.',
         cost_level: 'under_500_inr',
         effort_level: 'low',
@@ -185,7 +188,8 @@ export function buildEsFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
       {
         id: 'comm-guard-heaters',
         title: 'Calefactores eléctricos para vigilantes vecinales',
-        action: 'Pida a su asociación sustituir fogatas nocturnas de madera por calefactores eléctricos.',
+        action:
+          'Pida a su asociación sustituir fogatas nocturnas de madera por calefactores eléctricos.',
         why_it_matters: 'Las hogueras en portería llenan de humo los pisos bajos.',
         estimated_impact: 'Estimación: elimina columnas locales de humo nocturno.',
         cost_level: 'under_500_inr',
@@ -207,4 +211,3 @@ export function buildEsFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
     ],
   };
 }
-

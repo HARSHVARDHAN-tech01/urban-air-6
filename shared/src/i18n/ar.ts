@@ -179,4 +179,3 @@ export const AR_TRANSLATIONS: TranslationBundle = {
   medicalGuardrail:
     'إرشادات معلوماتية فقط وليست استشارة طبية. استشر طبيباً مختصاً لحالات الربو أو الأعراض المستمرة.',
 };
-

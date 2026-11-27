@@ -4,7 +4,7 @@ import {
   computeBestOutdoorWindow,
   fetchLiveAirQuality,
   searchLocations,
-} from '../src/services/openMeteo.js';
+} from '../src/services/airQualityService.js';
 
 describe('Open-Meteo service & TTL caching', () => {
   afterEach(() => {
@@ -23,7 +23,9 @@ describe('Open-Meteo service & TTL caching', () => {
     expect(window).not.toBeNull();
     expect(window?.startHour).toBe('13:00');
     expect(window?.note).toContain('N95');
-    expect(computeBestOutdoorWindow([{ time: '2026-11-27T07:00', pm25: 50, usAqi: 120 }])).toBeNull();
+    expect(
+      computeBestOutdoorWindow([{ time: '2026-11-27T07:00', pm25: 50, usAqi: 120 }]),
+    ).toBeNull();
   });
 
   it('caches geocoding and air quality results across repeated calls to minimize upstream traffic', async () => {
@@ -62,7 +64,12 @@ describe('Open-Meteo service & TTL caching', () => {
               ozone: 32,
             },
             hourly: {
-              time: ['2026-11-27T12:00', '2026-11-27T13:00', '2026-11-27T14:00', '2026-11-27T15:00'],
+              time: [
+                '2026-11-27T12:00',
+                '2026-11-27T13:00',
+                '2026-11-27T14:00',
+                '2026-11-27T15:00',
+              ],
               pm2_5: [140, 100, 95, 105],
               us_aqi: [240, 190, 185, 195],
             },
@@ -91,12 +98,17 @@ describe('Open-Meteo service & TTL caching', () => {
     // Only 1 upstream call for both searches thanks to cache
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const firstAq = await fetchLiveAirQuality(28.6139, 77.209, { name: 'New Delhi', country: 'India' });
-    const secondAq = await fetchLiveAirQuality(28.6139, 77.209, { name: 'New Delhi', country: 'India' });
+    const firstAq = await fetchLiveAirQuality(28.6139, 77.209, {
+      name: 'New Delhi',
+      country: 'India',
+    });
+    const secondAq = await fetchLiveAirQuality(28.6139, 77.209, {
+      name: 'New Delhi',
+      country: 'India',
+    });
     expect(firstAq.current.usAqi).toBe(240);
     expect(secondAq.current.pm25).toBe(140);
     // 1 geocoding + 2 parallel AQ/weather = 3 total fetch calls even after repeated AQ call
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
-

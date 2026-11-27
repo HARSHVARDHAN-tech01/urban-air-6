@@ -2,11 +2,8 @@ import http from 'node:http';
 import { Socket } from 'node:net';
 import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import {
-  DEMO_SCENARIOS,
-  GeminiPlanOutputSchema,
-  parseAndValidatePlanJson,
-} from '@airwise/shared';
+import { DEMO_SCENARIOS } from '@airwise/shared';
+import { GeminiPlanOutputSchema, parseAndValidatePlanJson } from '@airwise/shared/schemas';
 import { createApp } from '../src/app.js';
 import { buildFallbackPlan } from '../src/services/fallbackPlan.js';
 
@@ -251,8 +248,14 @@ describe('JSON validation, sanitization, and fallback plan', () => {
 
   it('produces schema-valid deterministic fallback plans in both English and Hindi', () => {
     const scenario = DEMO_SCENARIOS[0];
-    const enPlan = buildFallbackPlan(scenario.fallbackAirQuality, { ...scenario.profile, locale: 'en' });
-    const hiPlan = buildFallbackPlan(scenario.fallbackAirQuality, { ...scenario.profile, locale: 'hi' });
+    const enPlan = buildFallbackPlan(scenario.fallbackAirQuality, {
+      ...scenario.profile,
+      locale: 'en',
+    });
+    const hiPlan = buildFallbackPlan(scenario.fallbackAirQuality, {
+      ...scenario.profile,
+      locale: 'hi',
+    });
 
     expect(() => GeminiPlanOutputSchema.parse(enPlan)).not.toThrow();
     expect(() => GeminiPlanOutputSchema.parse(hiPlan)).not.toThrow();
@@ -307,15 +310,18 @@ describe('Express API routes and input validation', () => {
     expect(validChatRes.status).toBe(200);
     expect((validChatRes.json as { reply: string }).reply.length).toBeGreaterThan(20);
 
-    // Verify same-origin Cloud Run header passes while untrusted cross-origin is blocked (403)
-    const sameOriginRes = await invokeApp(app, 'GET', '/health', undefined, {
-      host: 'airwise.a.run.app',
-      origin: 'https://airwise.a.run.app',
+    // Verify exact configured origin passes while untrusted cross-origin and prefix/suffix spoofs are blocked (403)
+    const allowedOriginRes = await invokeApp(app, 'GET', '/health', undefined, {
+      origin: 'http://localhost:5173',
     });
-    expect(sameOriginRes.status).toBe(200);
+    expect(allowedOriginRes.status).toBe(200);
+
+    const spoofedSuffixRes = await invokeApp(app, 'GET', '/health', undefined, {
+      origin: 'http://localhost:5173.evil.example',
+    });
+    expect(spoofedSuffixRes.status).toBe(403);
 
     const blockedOriginRes = await invokeApp(app, 'GET', '/health', undefined, {
-      host: 'airwise.a.run.app',
       origin: 'https://evil-attacker.example',
     });
     expect(blockedOriginRes.status).toBe(403);

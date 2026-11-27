@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  build-and-test:
+  quality-security-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,12 +23,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: ESLint strict check (0 warnings)
+        run: npm run lint
+
+      - name: Prettier formatting check
+        run: npm run format:check
+
+      - name: Production dependency security audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Build all workspaces
         run: npm run build
 
       - name: Typecheck all workspaces
         run: npm run typecheck
 
-      - name: Run server and client tests (including axe-core accessibility suite)
-        run: npm test
+      - name: Unit, integration, component & accessibility tests with 85%+ coverage
+        run: npm run test:coverage
 
+      - name: Check Chrome and run Playwright E2E suite
+        run: npx playwright install --with-deps chromium && npm run test:e2e

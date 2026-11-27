@@ -92,9 +92,7 @@ export function calculateImpactMetrics(
   const baselineCo2GramsDay = Math.round(baselineCommuteCo2);
 
   // Deduplicate impact action keys so multiple tips in the same domain don't double-count unrealistically
-  const activeKeys = new Set<ImpactActionKey>(
-    adoptedTips.map((tip) => tip.impact_action_key),
-  );
+  const activeKeys = new Set<ImpactActionKey>(adoptedTips.map((tip) => tip.impact_action_key));
 
   let indoorRetention = 1.0;
   let outdoorRetention = 1.0;
@@ -132,7 +130,11 @@ export function calculateImpactMetrics(
     }
   }
   if (activeKeys.has('commute_shift_active')) {
-    if (profile.commuteMode === 'car' || profile.commuteMode === 'two_wheeler' || profile.commuteMode === 'bus') {
+    if (
+      profile.commuteMode === 'car' ||
+      profile.commuteMode === 'two_wheeler' ||
+      profile.commuteMode === 'bus'
+    ) {
       const activeSwapShare = profile.commuteDistanceKm <= 4 ? 1.0 : 0.45;
       commuteCo2Retention *= 1 - activeSwapShare;
       tailpipeRetention *= 1 - activeSwapShare;
@@ -186,9 +188,7 @@ export function calculateImpactMetrics(
       ? 0
       : Math.min(
           100,
-          Math.round(
-            exposureReductionPct * 0.68 + emissionCredit * 24 + adoptionRatio * 18,
-          ),
+          Math.round(exposureReductionPct * 0.68 + emissionCredit * 24 + adoptionRatio * 18),
         );
 
   return {
@@ -236,4 +236,3 @@ export function calculateImpactMetrics(
     },
   };
 }
-

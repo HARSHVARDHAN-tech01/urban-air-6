@@ -6,10 +6,7 @@ export type SimulationMode = 'live' | 'severe_smog' | 'clear_day';
  * Produces a clearly labeled simulated AirQualityData snapshot for judge/demo evaluation
  * without waiting for real smog events.
  */
-export function applySimulationMode(
-  base: AirQualityData,
-  mode: SimulationMode,
-): AirQualityData {
+export function applySimulationMode(base: AirQualityData, mode: SimulationMode): AirQualityData {
   if (mode === 'live') {
     return base;
   }
@@ -86,4 +83,3 @@ export function applySimulationMode(
     },
   };
 }
-

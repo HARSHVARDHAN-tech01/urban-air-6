@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { ChatRequestSchema } from '@airwise/shared';
+import { ChatRequestSchema } from '@airwise/shared/schemas';
 import { aiRateLimiter } from '../middleware/rateLimit.js';
-import { generateGroundedChatReply } from '../services/gemini.js';
+import { generateGroundedChatReply } from '../services/chatService.js';
 
 export const chatRouter = Router();
 
@@ -14,4 +14,3 @@ chatRouter.post('/', aiRateLimiter, async (req, res, next) => {
     next(err);
   }
 });
-

@@ -129,4 +129,3 @@ export interface TranslationBundle {
   errorDismiss: string;
   medicalGuardrail: string;
 }
-

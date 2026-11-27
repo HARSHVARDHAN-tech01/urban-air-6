@@ -33,7 +33,10 @@ export function CommuteComparison({
     <section aria-labelledby="commute-compare-heading" className="surface-card mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="commute-compare-heading" className="flex items-center gap-2 text-xl font-extrabold">
+          <h2
+            id="commute-compare-heading"
+            className="flex items-center gap-2 text-xl font-extrabold"
+          >
             <Route className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
             <span>{t.commuteCompareTitle}</span>
           </h2>
@@ -59,11 +62,7 @@ export function CommuteComparison({
               const isCurrent = row.mode === currentMode;
               return (
                 <g key={row.mode}>
-                  <text
-                    x="4"
-                    y={y + 14}
-                    className="fill-current text-[11px] font-bold"
-                  >
+                  <text x="4" y={y + 14} className="fill-current text-[11px] font-bold">
                     {t.commuteOptions[row.mode]} {isCurrent ? '•' : ''}
                   </text>
                   <rect
@@ -87,7 +86,8 @@ export function CommuteComparison({
           </svg>
         </div>
         <figcaption className="mt-2 text-xs text-muted">
-          {t.estimateBadge}: Dose = PM2.5 × roadside/cabin factor × exertion ventilation rate (0.65–2.0 m³/h) × travel time.
+          {t.estimateBadge}: Dose = PM2.5 × roadside/cabin factor × exertion ventilation rate
+          (0.65–2.0 m³/h) × travel time.
         </figcaption>
       </figure>
 
@@ -97,10 +97,18 @@ export function CommuteComparison({
           <caption className="visually-hidden">{t.commuteCompareTitle}</caption>
           <thead>
             <tr className="border-b border-[var(--border-color)]">
-              <th scope="col" className="py-2 pe-3 font-bold">Mode</th>
-              <th scope="col" className="py-2 pe-3 font-bold">Round-Trip Time</th>
-              <th scope="col" className="py-2 pe-3 font-bold">Inhaled PM2.5 ({t.estimateBadge})</th>
-              <th scope="col" className="py-2 font-bold">CO₂e ({t.estimateBadge})</th>
+              <th scope="col" className="py-2 pe-3 font-bold">
+                Mode
+              </th>
+              <th scope="col" className="py-2 pe-3 font-bold">
+                Round-Trip Time
+              </th>
+              <th scope="col" className="py-2 pe-3 font-bold">
+                Inhaled PM2.5 ({t.estimateBadge})
+              </th>
+              <th scope="col" className="py-2 font-bold">
+                CO₂e ({t.estimateBadge})
+              </th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
@@ -128,4 +136,3 @@ export function CommuteComparison({
     </section>
   );
 }
-

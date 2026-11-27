@@ -179,4 +179,3 @@ export const HI_TRANSLATIONS: TranslationBundle = {
   medicalGuardrail:
     'यह केवल जानकारीपूर्ण मार्गदर्शन है, चिकित्सीय सलाह नहीं। अस्थमा, सीने में तकलीफ या लगातार लक्षणों के लिए डॉक्टर से मिलें।',
 };
-

@@ -9,6 +9,8 @@ import {
   type ColorSchemePreference,
 } from '../lib/theme.js';
 
+export type { ColorSchemePreference };
+
 /**
  * Synchronizes user theme override, OS color-scheme media query, and cross-tab storage.
  */
@@ -53,4 +55,3 @@ export function useTheme() {
     toggleTheme,
   };
 }
-

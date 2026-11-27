@@ -14,7 +14,9 @@ export interface EmergencyAdvisoryData {
  * Evaluates whether air quality crosses the severe winter-smog threshold (US AQI >= 201 or PM2.5 >= 125)
  * requiring a high-visibility role="alert" emergency banner.
  */
-export function buildEmergencyAdvisory(airQuality: AirQualityData | null): EmergencyAdvisoryData | null {
+export function buildEmergencyAdvisory(
+  airQuality: AirQualityData | null,
+): EmergencyAdvisoryData | null {
   if (!airQuality) return null;
   const effectiveAqi = resolveEffectiveAqi(airQuality.current.usAqi, airQuality.current.pm25);
   const pm25 = airQuality.current.pm25 ?? 0;
@@ -24,7 +26,8 @@ export function buildEmergencyAdvisory(airQuality: AirQualityData | null): Emerg
   }
 
   const aqiVal = effectiveAqi ?? 250;
-  const severity: EmergencyAdvisoryData['severity'] = aqiVal >= 301 ? 'hazardous' : 'very_unhealthy';
+  const severity: EmergencyAdvisoryData['severity'] =
+    aqiVal >= 301 ? 'hazardous' : 'very_unhealthy';
 
   return {
     active: true,

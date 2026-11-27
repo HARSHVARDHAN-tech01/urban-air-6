@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEMO_SCENARIOS,
-  calculateImpactMetrics,
-  type ActionTip,
-} from '@airwise/shared';
+import { DEMO_SCENARIOS, calculateImpactMetrics, type ActionTip } from '@airwise/shared';
 
 const N95_TIP: ActionTip = {
   id: 'n95',
@@ -79,4 +75,3 @@ describe('Impact explainer calculations', () => {
     expect(result.assumptions.hi.length).toBeGreaterThanOrEqual(4);
   });
 });
-

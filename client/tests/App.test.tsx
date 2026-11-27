@@ -206,7 +206,9 @@ describe('AirWise React UI & Accessibility', () => {
           });
         }
         if (url.includes('/api/plan')) {
-          const body = init?.body ? (JSON.parse(String(init.body)) as { profile?: { locale?: 'en' | 'hi' } }) : {};
+          const body = init?.body
+            ? (JSON.parse(String(init.body)) as { profile?: { locale?: 'en' | 'hi' } })
+            : {};
           const loc = body.profile?.locale === 'hi' ? 'hi' : 'en';
           return new Response(JSON.stringify(createMockPlan(loc)), {
             status: 200,
@@ -237,18 +239,15 @@ describe('AirWise React UI & Accessibility', () => {
     const { container } = render(<App />);
 
     // Wait for lazy-loaded Plan + Impact sections to render
-    await waitFor(
-      () => {
-        expect(screen.getByRole('heading', { name: 'Your Personalized Action Plan' })).toBeTruthy();
-        expect(
-          screen.getByRole('heading', { name: 'Impact Explainer: Your Choices in Numbers' }),
-        ).toBeTruthy();
-        expect(
-          screen.getByRole('heading', { name: '24-Hour Exposure & Ventilation Schedule' }),
-        ).toBeTruthy();
-      },
-      { timeout: 5000 },
-    );
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Your Personalized Action Plan' })).toBeTruthy();
+      expect(
+        screen.getByRole('heading', { name: 'Impact Explainer: Your Choices in Numbers' }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('heading', { name: '24-Hour Exposure & Ventilation Schedule' }),
+      ).toBeTruthy();
+    });
 
     // Verify zero WCAG structural/ARIA/label/heading-order violations via axe-core
     const axeResults = await axe.run(container, {
@@ -274,24 +273,17 @@ describe('AirWise React UI & Accessibility', () => {
     // Toggle Hindi language and verify UI switches cleanly
     const hiBtn = screen.getByRole('button', { name: 'हिन्दी' });
     fireEvent.click(hiBtn);
-    await waitFor(
-      () => {
-        expect(screen.getByText('सर्दियों के स्मॉग में सुरक्षित सांस लें')).toBeTruthy();
-        expect(document.documentElement.dir).toBe('ltr');
-      },
-      { timeout: 5000 },
-    );
+    await waitFor(() => {
+      expect(screen.getByText('सर्दियों के स्मॉग में सुरक्षित सांस लें')).toBeTruthy();
+      expect(document.documentElement.dir).toBe('ltr');
+    });
 
     // Toggle Arabic language and verify RTL layout switching
     const arBtn = screen.getByRole('button', { name: 'العربية' });
     fireEvent.click(arBtn);
-    await waitFor(
-      () => {
-        expect(document.documentElement.lang).toBe('ar');
-        expect(document.documentElement.dir).toBe('rtl');
-      },
-      { timeout: 5000 },
-    );
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('ar');
+      expect(document.documentElement.dir).toBe('rtl');
+    });
   });
 });
-

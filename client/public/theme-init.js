@@ -4,7 +4,6 @@ try {
     var metaEl = document.querySelector('meta[name="color-scheme"]');
     if (metaEl) metaEl.setAttribute('content', savedScheme);
   }
-} catch (err) {
+} catch {
   // Ignore storage access errors in restricted browsing modes
 }
-

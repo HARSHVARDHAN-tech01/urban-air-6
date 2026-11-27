@@ -1,9 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  applySimulationMode,
-  type AirQualityData,
-  type SimulationMode,
-} from '@airwise/shared';
+import { applySimulationMode, type AirQualityData, type SimulationMode } from '@airwise/shared';
 
 /**
  * Controls demo smog/clear-day simulation overlays without discarding the underlying live feed.
@@ -22,4 +18,3 @@ export function useSimulation(baseAirQuality: AirQualityData | null) {
     displayedAirQuality,
   };
 }
-

@@ -99,4 +99,3 @@ export function useChat(initialMessages: ChatMessage[], locale: Locale) {
     clearChat,
   };
 }
-

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AQI_CATEGORIES,
-  getAqiCategory,
-  pm25ToUsAqi,
-  resolveEffectiveAqi,
-} from '@airwise/shared';
+import { AQI_CATEGORIES, getAqiCategory, pm25ToUsAqi, resolveEffectiveAqi } from '@airwise/shared';
 
 describe('AQI category and breakpoint logic', () => {
   it('maps US AQI values across all 6 EPA bands accurately', () => {
@@ -37,4 +32,3 @@ describe('AQI category and breakpoint logic', () => {
     expect(resolveEffectiveAqi(null, null)).toBeNull();
   });
 });
-

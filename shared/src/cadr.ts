@@ -44,12 +44,17 @@ export function calculateCadrNeeds(input: CadrInput): CadrResult {
 
   const effectiveCadrCfm = Math.max(
     25,
-    Math.round(input.purifierCadrCfm && input.purifierCadrCfm > 0 ? input.purifierCadrCfm : requiredCadrCfm),
+    Math.round(
+      input.purifierCadrCfm && input.purifierCadrCfm > 0 ? input.purifierCadrCfm : requiredCadrCfm,
+    ),
   );
 
   // Exponential decay t = -(V / Q) * ln(1 - fraction)
   const minutesToClear90Pct = Math.max(1, Math.round((volumeFt3 / effectiveCadrCfm) * Math.LN10));
-  const minutesToClear95Pct = Math.max(1, Math.round((volumeFt3 / effectiveCadrCfm) * Math.log(20)));
+  const minutesToClear95Pct = Math.max(
+    1,
+    Math.round((volumeFt3 / effectiveCadrCfm) * Math.log(20)),
+  );
   const recommendedUnitCount = Math.max(1, Math.ceil(requiredCadrCfm / 250));
 
   return {

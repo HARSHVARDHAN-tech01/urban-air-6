@@ -36,10 +36,7 @@ const INVERSION_BADGE: Record<'low' | 'moderate' | 'high' | 'severe', string> = 
  * with native SVG exposure bars plus an accessible semantic data table twin.
  */
 export function HourlySchedule({ t, locale, airQuality, profile }: HourlyScheduleProps) {
-  const schedule = useMemo(
-    () => buildHourlySchedule(airQuality, profile),
-    [airQuality, profile],
-  );
+  const schedule = useMemo(() => buildHourlySchedule(airQuality, profile), [airQuality, profile]);
 
   const inversion = useMemo(
     () =>
@@ -61,7 +58,10 @@ export function HourlySchedule({ t, locale, airQuality, profile }: HourlySchedul
     <section aria-labelledby="hourly-schedule-heading" className="surface-card mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="hourly-schedule-heading" className="flex items-center gap-2 text-xl font-extrabold">
+          <h2
+            id="hourly-schedule-heading"
+            className="flex items-center gap-2 text-xl font-extrabold"
+          >
             <Clock className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
             <span>{t.hourlyTitle}</span>
           </h2>
@@ -161,12 +161,24 @@ export function HourlySchedule({ t, locale, airQuality, profile }: HourlySchedul
             <caption className="mb-2 text-start font-semibold text-muted">{t.hourlyTitle}</caption>
             <thead>
               <tr className="border-b border-[var(--border-color)]">
-                <th scope="col" className="py-2 pe-3 font-bold">Hour</th>
-                <th scope="col" className="py-2 pe-3 font-bold">US AQI</th>
-                <th scope="col" className="py-2 pe-3 font-bold">PM2.5</th>
-                <th scope="col" className="py-2 pe-3 font-bold">Wind / Temp</th>
-                <th scope="col" className="py-2 pe-3 font-bold">Guidance</th>
-                <th scope="col" className="py-2 font-bold">Windows</th>
+                <th scope="col" className="py-2 pe-3 font-bold">
+                  Hour
+                </th>
+                <th scope="col" className="py-2 pe-3 font-bold">
+                  US AQI
+                </th>
+                <th scope="col" className="py-2 pe-3 font-bold">
+                  PM2.5
+                </th>
+                <th scope="col" className="py-2 pe-3 font-bold">
+                  Wind / Temp
+                </th>
+                <th scope="col" className="py-2 pe-3 font-bold">
+                  Guidance
+                </th>
+                <th scope="col" className="py-2 font-bold">
+                  Windows
+                </th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
@@ -186,7 +198,9 @@ export function HourlySchedule({ t, locale, airQuality, profile }: HourlySchedul
                     {slot.windSpeedKmh ?? '—'} km/h • {slot.temperatureC ?? '—'}°C
                   </td>
                   <td className="py-2 pe-3">
-                    <span className={`inline-block rounded px-2 py-0.5 font-bold ${REC_BADGE[slot.recommendation]}`}>
+                    <span
+                      className={`inline-block rounded px-2 py-0.5 font-bold ${REC_BADGE[slot.recommendation]}`}
+                    >
                       {t.hourlyRecommendations[slot.recommendation]}
                     </span>
                   </td>
@@ -200,4 +214,3 @@ export function HourlySchedule({ t, locale, airQuality, profile }: HourlySchedul
     </section>
   );
 }
-

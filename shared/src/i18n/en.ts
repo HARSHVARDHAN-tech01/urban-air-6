@@ -129,7 +129,8 @@ export const EN_TRANSLATIONS: TranslationBundle = {
   adoptActionLabel: "I'll do this today",
   adoptedActionLabel: 'Adopted today',
   hourlyTitle: '24-Hour Exposure & Ventilation Schedule',
-  hourlySubtitle: 'Hour-by-hour guidance combining forecast PM2.5, wind dispersion, and inversion risk.',
+  hourlySubtitle:
+    'Hour-by-hour guidance combining forecast PM2.5, wind dispersion, and inversion risk.',
   hourlyRecommendations: {
     safe: 'Safe Outdoors',
     caution: 'Mild Caution',
@@ -152,9 +153,11 @@ export const EN_TRANSLATIONS: TranslationBundle = {
   cadrClearanceLabel: 'Est. Time to Clear 90%',
   corsiTitle: 'DIY Corsi-Rosenthal Box Materials',
   commuteCompareTitle: 'Commute Inhaled Dose & Emissions Comparison',
-  commuteCompareSubtitle: 'Exertion-adjusted PM2.5 dose and CO₂e estimates for your round-trip distance.',
+  commuteCompareSubtitle:
+    'Exertion-adjusted PM2.5 dose and CO₂e estimates for your round-trip distance.',
   communityHubTitle: 'Community Hub & Neighborhood Pledges',
-  communityHubSubtitle: 'Track collective CO₂e and PM2.5 avoided across households, RWAs, and schools.',
+  communityHubSubtitle:
+    'Track collective CO₂e and PM2.5 avoided across households, RWAs, and schools.',
   householdsCountLabel: 'Participating households',
   rwaChecklistTitle: 'RWA & School Clean-Air Checklist',
   impactHeading: 'Impact Explainer: Your Choices in Numbers',
@@ -179,4 +182,3 @@ export const EN_TRANSLATIONS: TranslationBundle = {
   medicalGuardrail:
     'Informational guidance only, not medical advice. Consult a qualified doctor for asthma, chest discomfort, or persistent symptoms.',
 };
-

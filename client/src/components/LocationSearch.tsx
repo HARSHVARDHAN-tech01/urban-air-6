@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import type { LocationResult, TranslationBundle } from '@airwise/shared';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
-import { searchCities } from '../lib/api.js';
+import { useLocationSearch } from '../hooks/useLocationSearch.js';
 
 interface LocationSearchProps {
   t: TranslationBundle;
@@ -20,47 +20,19 @@ export function LocationSearch({
 }: LocationSearchProps) {
   const inputId = useId();
   const listboxId = useId();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<LocationResult[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isSearching, setIsSearching] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [searchError, setSearchError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setResults([]);
-      setIsOpen(false);
-      setSearchError(null);
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setIsSearching(true);
-      setSearchError(null);
-      try {
-        const hits = await searchCities(trimmed, controller.signal);
-        setResults(hits);
-        setIsOpen(hits.length > 0);
-        setActiveIndex(-1);
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
-        setSearchError(err instanceof Error ? err.message : 'City lookup failed');
-        setResults([]);
-        setIsOpen(false);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 280);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
+  const {
+    query,
+    setQuery,
+    results,
+    isOpen,
+    setIsOpen,
+    isSearching,
+    activeIndex,
+    setActiveIndex,
+    searchError,
+    submitDirectLookup,
+  } = useLocationSearch();
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -70,7 +42,7 @@ export function LocationSearch({
     }
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
+  }, [setIsOpen]);
 
   function commitSelection(loc: LocationResult) {
     const label = [loc.name, loc.admin1, loc.country].filter(Boolean).join(', ');
@@ -82,30 +54,20 @@ export function LocationSearch({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (activeIndex >= 0 && results[activeIndex]) {
-      commitSelection(results[activeIndex]);
+    const activeHit = activeIndex >= 0 ? results[activeIndex] : undefined;
+    if (activeHit) {
+      commitSelection(activeHit);
       return;
     }
-    if (results.length > 0) {
-      commitSelection(results[0]);
+    const firstExisting = results[0];
+    if (firstExisting) {
+      commitSelection(firstExisting);
       return;
     }
     const trimmed = query.trim();
     if (trimmed.length < 2) return;
-    setIsSearching(true);
-    setSearchError(null);
-    try {
-      const hits = await searchCities(trimmed);
-      if (hits.length > 0) {
-        commitSelection(hits[0]);
-      } else {
-        setSearchError('No matching city found. Try another spelling or nearby city.');
-      }
-    } catch (err) {
-      setSearchError(err instanceof Error ? err.message : 'Search failed');
-    } finally {
-      setIsSearching(false);
-    }
+    const hit = await submitDirectLookup(trimmed);
+    if (hit) commitSelection(hit);
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -124,7 +86,7 @@ export function LocationSearch({
 
   return (
     <div ref={containerRef} className="relative">
-      <search>
+      <div role="search">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <label htmlFor={inputId} className="mb-1.5 block text-sm font-semibold">
@@ -222,7 +184,7 @@ export function LocationSearch({
             </button>
           </div>
         </form>
-      </search>
+      </div>
 
       {searchError && (
         <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
@@ -232,4 +194,3 @@ export function LocationSearch({
     </div>
   );
 }
-

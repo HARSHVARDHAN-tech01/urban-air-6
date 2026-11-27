@@ -95,7 +95,8 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
           {
             id: 'afternoon-n95-mask',
             title: 'Upgrade from cloth/surgical masks to a sealed N95/FFP2',
-            action: 'Press the nose bridge clip firmly and check for cheek leaks before stepping out.',
+            action:
+              'Press the nose bridge clip firmly and check for cheek leaks before stepping out.',
             why_it_matters:
               'Cloth and loose surgical masks let fine PM2.5 bypass around gaps into deep lung airways.',
             estimated_impact:
@@ -111,15 +112,20 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
         period: 'evening',
         time_window: '05:30–10:00 PM',
         outdoor_safety: isModerateOrBetter ? 'caution' : 'avoid',
-        mask_guidance: 'Cooling air and evening traffic spike PM2.5 rapidly after sunset; wear N95 outdoors.',
-        route_and_commute: 'Avoid congested intersections after dusk; consolidate errands or ride enclosed metro.',
+        mask_guidance:
+          'Cooling air and evening traffic spike PM2.5 rapidly after sunset; wear N95 outdoors.',
+        route_and_commute:
+          'Avoid congested intersections after dusk; consolidate errands or ride enclosed metro.',
         tips: [
           {
             id: 'evening-seal-gaps',
             title: 'Close windows by dusk and seal door/window drafts',
-            action: 'Shut windows by 5:30 PM and place a damp rolled towel or weatherstrip under leaky door gaps.',
-            why_it_matters: 'Calm night air concentrates smog right outside walls and seeps through small gaps.',
-            estimated_impact: 'Estimate: sealing perimeter gaps cuts overnight indoor smog infiltration by ~20–25%.',
+            action:
+              'Shut windows by 5:30 PM and place a damp rolled towel or weatherstrip under leaky door gaps.',
+            why_it_matters:
+              'Calm night air concentrates smog right outside walls and seeps through small gaps.',
+            estimated_impact:
+              'Estimate: sealing perimeter gaps cuts overnight indoor smog infiltration by ~20–25%.',
             cost_level: 'free',
             effort_level: 'low',
             impact_tier: 'high',
@@ -143,8 +149,10 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
       {
         id: 'hack-cooking-exhaust',
         title: 'Run kitchen exhaust while cooking & eliminate indoor smoke',
-        action: 'Switch on exhaust/chimney while frying, cover pans, and avoid incense sticks or coils.',
-        why_it_matters: 'Indoor cooking smoke can push kitchen PM2.5 above severe outdoor smog levels.',
+        action:
+          'Switch on exhaust/chimney while frying, cover pans, and avoid incense sticks or coils.',
+        why_it_matters:
+          'Indoor cooking smoke can push kitchen PM2.5 above severe outdoor smog levels.',
         estimated_impact: 'Estimate: cuts cooking-related indoor PM2.5 spikes by ~18%.',
         cost_level: 'free',
         effort_level: 'low',
@@ -159,7 +167,8 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
         action: profile.homeType.hasAirPurifier
           ? 'Place purifier 30 cm from walls in the bedroom, keep doors closed, and clean the pre-filter biweekly.'
           : 'Tape 4 MERV-13 filters to a 20-inch box fan with a cardboard shroud to filter a closed bedroom.',
-        why_it_matters: 'Active mechanical filtration removes ultra-fine PM2.5 that sealing alone misses.',
+        why_it_matters:
+          'Active mechanical filtration removes ultra-fine PM2.5 that sealing alone misses.',
         estimated_impact: 'Estimate: lowers closed-room PM2.5 by ~45–50% depending on room volume.',
         cost_level: profile.homeType.hasAirPurifier ? 'free' : 'purifier_level',
         effort_level: 'medium',
@@ -169,9 +178,12 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
       {
         id: 'hack-plants-caveat',
         title: 'Use indoor plants for comfort—not as a smog filter',
-        action: 'Keep hardy greenery if desired, avoid overwatering mold, and rely on sealing/HEPA for PM2.5.',
-        why_it_matters: 'Chamber studies confirm houseplants remove negligible PM2.5 in real rooms.',
-        estimated_impact: 'Estimate: near-0% direct PM2.5 filtration; prioritize sealing and mechanical filters.',
+        action:
+          'Keep hardy greenery if desired, avoid overwatering mold, and rely on sealing/HEPA for PM2.5.',
+        why_it_matters:
+          'Chamber studies confirm houseplants remove negligible PM2.5 in real rooms.',
+        estimated_impact:
+          'Estimate: near-0% direct PM2.5 filtration; prioritize sealing and mechanical filters.',
         cost_level: 'under_500_inr',
         effort_level: 'low',
         impact_tier: 'low',
@@ -183,7 +195,8 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
         id: 'sustain-metro-carpool',
         title: 'Shift private vehicle trips to metro, bus, or carpool',
         action: `Swap your ${profile.commuteDistanceKm} km ${profile.commuteMode.replace('_', '-')} trip to metro/bus or carpool 3+ days a week.`,
-        why_it_matters: 'Tailpipe exhaust emits NO₂ and fine particulates directly at street breathing height.',
+        why_it_matters:
+          'Tailpipe exhaust emits NO₂ and fine particulates directly at street breathing height.',
         estimated_impact: `Estimate: switching a ${profile.commuteDistanceKm * 2} km round-trip from car to metro saves ~${Math.round(profile.commuteDistanceKm * 2 * 146)} g CO₂e/day.`,
         cost_level: 'free',
         effort_level: 'medium',
@@ -193,9 +206,12 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
       {
         id: 'sustain-clean-fuel-no-burn',
         title: 'Use clean cooking fuels (LPG/induction) & stop open waste burning',
-        action: 'Compost dry leaves instead of burning trash, and use LPG/induction/electric heating.',
-        why_it_matters: 'Open biomass burning creates dense toxic smoke that lingers all night under inversions.',
-        estimated_impact: 'Estimate: preventing one burn event avoids ~180 g CO₂e & ~4.5 g fine PM/day.',
+        action:
+          'Compost dry leaves instead of burning trash, and use LPG/induction/electric heating.',
+        why_it_matters:
+          'Open biomass burning creates dense toxic smoke that lingers all night under inversions.',
+        estimated_impact:
+          'Estimate: preventing one burn event avoids ~180 g CO₂e & ~4.5 g fine PM/day.',
         cost_level: 'free',
         effort_level: 'low',
         impact_tier: 'high',
@@ -206,9 +222,12 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
       {
         id: 'comm-guard-heaters',
         title: 'Provide electric heaters for RWA security guards',
-        action: 'Coordinate with your RWA to replace night wood bonfires at gates with electric heaters.',
-        why_it_matters: 'Gate bonfires send thick smoke straight into ground-floor homes overnight.',
-        estimated_impact: 'Estimate: eliminates hyper-local nighttime smoke plumes across the residential block.',
+        action:
+          'Coordinate with your RWA to replace night wood bonfires at gates with electric heaters.',
+        why_it_matters:
+          'Gate bonfires send thick smoke straight into ground-floor homes overnight.',
+        estimated_impact:
+          'Estimate: eliminates hyper-local nighttime smoke plumes across the residential block.',
         cost_level: 'under_500_inr',
         effort_level: 'medium',
         impact_tier: 'high',
@@ -217,9 +236,12 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
       {
         id: 'comm-school-sweeping',
         title: 'Adopt damp sweeping & indoor school assemblies on high-AQI days',
-        action: 'Dampen society pathways before sweeping and move school assemblies indoors above AQI 200.',
-        why_it_matters: 'Re-suspended dust spikes PM10 while active children breathe more air per kg body weight.',
-        estimated_impact: 'Estimate: significantly lowers neighborhood dust clouds and children’s peak exposure.',
+        action:
+          'Dampen society pathways before sweeping and move school assemblies indoors above AQI 200.',
+        why_it_matters:
+          'Re-suspended dust spikes PM10 while active children breathe more air per kg body weight.',
+        estimated_impact:
+          'Estimate: significantly lowers neighborhood dust clouds and children’s peak exposure.',
         cost_level: 'free',
         effort_level: 'medium',
         impact_tier: 'medium',
@@ -228,4 +250,3 @@ export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload 
     ],
   };
 }
-

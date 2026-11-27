@@ -28,21 +28,9 @@ const HOUSEHOLD_KEYS: HouseholdType[] = [
   'community_rwa',
 ];
 
-const SENSITIVITY_KEYS: HealthSensitivity[] = [
-  'asthma',
-  'allergies',
-  'respiratory_heart',
-  'none',
-];
+const SENSITIVITY_KEYS: HealthSensitivity[] = ['asthma', 'allergies', 'respiratory_heart', 'none'];
 
-const COMMUTE_KEYS: CommuteMode[] = [
-  'walk',
-  'bike',
-  'bus',
-  'metro',
-  'car',
-  'two_wheeler',
-];
+const COMMUTE_KEYS: CommuteMode[] = ['walk', 'bike', 'bus', 'metro', 'car', 'two_wheeler'];
 
 const DWELLING_KEYS: DwellingType[] = ['apartment', 'independent_house'];
 
@@ -91,7 +79,11 @@ export function ProfileForm({
         <p className="mt-1 text-sm text-muted">{t.profileSubtitle}</p>
       </div>
 
-      <form onSubmit={handleFormSubmit} aria-labelledby="profile-form-heading" className="space-y-6">
+      <form
+        onSubmit={handleFormSubmit}
+        aria-labelledby="profile-form-heading"
+        className="space-y-6"
+      >
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Household Type */}
           <fieldset className="space-y-2.5">
@@ -322,4 +314,3 @@ export function ProfileForm({
     </section>
   );
 }
-

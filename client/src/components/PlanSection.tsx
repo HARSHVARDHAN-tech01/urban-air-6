@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import type { AirWisePlan, CostLevel, OutdoorSafety, TranslationBundle } from '@airwise/shared';
-import { AlertTriangle, Building2, Clock, Home, Leaf, ShieldAlert, Sun, Sunset } from 'lucide-react';
+import {
+  AlertTriangle,
+  Building2,
+  Clock,
+  Home,
+  Leaf,
+  ShieldAlert,
+  Sun,
+  Sunset,
+} from 'lucide-react';
 import { TipCard } from './TipCard.js';
 
 interface PlanSectionProps {
@@ -25,13 +34,7 @@ const SAFETY_SYMBOLS: Record<OutdoorSafety, string> = {
   avoid: '✖',
 };
 
-export function PlanSection({
-  t,
-  plan,
-  isLoading,
-  adoptedIds,
-  onToggleAdopt,
-}: PlanSectionProps) {
+export function PlanSection({ t, plan, isLoading, adoptedIds, onToggleAdopt }: PlanSectionProps) {
   const [costFilter, setCostFilter] = useState<'all' | CostLevel>('all');
 
   if (isLoading) {
@@ -119,7 +122,10 @@ export function PlanSection({
           role="note"
           className="mt-4 flex items-start gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/50 p-3 text-xs text-muted"
         >
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+          <ShieldAlert
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+            aria-hidden="true"
+          />
           <span>{plan.today_snapshot.medical_disclaimer}</span>
         </p>
       </article>
@@ -187,7 +193,11 @@ export function PlanSection({
             <span>{t.indoorHeading}</span>
           </h3>
 
-          <div role="group" aria-label="Filter indoor hacks by cost" className="flex flex-wrap gap-1.5">
+          <div
+            role="group"
+            aria-label="Filter indoor hacks by cost"
+            className="flex flex-wrap gap-1.5"
+          >
             {(['all', 'free', 'under_500_inr', 'purifier_level'] as const).map((filterVal) => (
               <button
                 key={filterVal}
@@ -264,4 +274,3 @@ export function PlanSection({
     </section>
   );
 }
-

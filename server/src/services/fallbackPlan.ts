@@ -1,6 +1,5 @@
 import {
   getAqiCategory,
-  prioritizeTipsByEfficiency,
   resolveEffectiveAqi,
   type AirQualityData,
   type AirWisePlan,
@@ -8,6 +7,7 @@ import {
   type Locale,
   type UserProfile,
 } from '@airwise/shared';
+import { prioritizeTipsByEfficiency } from '@airwise/shared/schemas';
 import { buildArFallbackPayload } from './fallbackData/ar.js';
 import { buildEnFallbackPayload, type FallbackContext } from './fallbackData/en.js';
 import { buildEsFallbackPayload } from './fallbackData/es.js';

@@ -30,42 +30,45 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'"],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'"],
+          styleSrcAttr: ["'none'"],
+          fontSrc: ["'self'", 'data:'],
           imgSrc: ["'self'", 'data:'],
           connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: null,
         },
       },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
 
-  app.use((req, res, next) => {
-    const requestHost = req.get('host');
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+    next();
+  });
+
+  app.use(
     cors({
       origin(origin, callback) {
         if (!origin) {
           callback(null, true);
           return;
         }
-        if (config.corsOrigins.includes('*') || config.corsOrigins.includes(origin)) {
+        if (config.corsOrigins.includes(origin)) {
           callback(null, true);
           return;
         }
-        try {
-          if (requestHost && new URL(origin).host === requestHost) {
-            callback(null, true);
-            return;
-          }
-        } catch {
-          // Malformed Origin header falls through to 403
-        }
-        callback(new HttpError(403, `CORS blocked origin: ${origin}`, 'CORS_FORBIDDEN'));
+        callback(new HttpError(403, 'CORS blocked untrusted origin.', 'CORS_FORBIDDEN'));
       },
       methods: ['GET', 'POST', 'OPTIONS'],
       allowedHeaders: ['Content-Type'],
-    })(req, res, next);
-  });
+    }),
+  );
 
   app.use(express.json({ limit: '256kb' }));
 

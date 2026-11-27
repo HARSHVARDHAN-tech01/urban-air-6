@@ -17,12 +17,48 @@ interface ModePhysics {
 }
 
 const MODE_PHYSICS: Record<CommuteMode, ModePhysics> = {
-  walk: { speedKmh: 4.8, inhalationM3PerHr: 1.35, exposureFactor: 1.1, co2PerKm: 0, tailpipePerKm: 0 },
-  bike: { speedKmh: 15, inhalationM3PerHr: 2.0, exposureFactor: 1.25, co2PerKm: 0, tailpipePerKm: 0 },
-  bus: { speedKmh: 18, inhalationM3PerHr: 0.72, exposureFactor: 0.95, co2PerKm: 38, tailpipePerKm: 0.09 },
-  metro: { speedKmh: 32, inhalationM3PerHr: 0.68, exposureFactor: 0.55, co2PerKm: 24, tailpipePerKm: 0.01 },
-  car: { speedKmh: 22, inhalationM3PerHr: 0.65, exposureFactor: 0.85, co2PerKm: 170, tailpipePerKm: 0.42 },
-  two_wheeler: { speedKmh: 25, inhalationM3PerHr: 0.95, exposureFactor: 1.35, co2PerKm: 65, tailpipePerKm: 0.34 },
+  walk: {
+    speedKmh: 4.8,
+    inhalationM3PerHr: 1.35,
+    exposureFactor: 1.1,
+    co2PerKm: 0,
+    tailpipePerKm: 0,
+  },
+  bike: {
+    speedKmh: 15,
+    inhalationM3PerHr: 2.0,
+    exposureFactor: 1.25,
+    co2PerKm: 0,
+    tailpipePerKm: 0,
+  },
+  bus: {
+    speedKmh: 18,
+    inhalationM3PerHr: 0.72,
+    exposureFactor: 0.95,
+    co2PerKm: 38,
+    tailpipePerKm: 0.09,
+  },
+  metro: {
+    speedKmh: 32,
+    inhalationM3PerHr: 0.68,
+    exposureFactor: 0.55,
+    co2PerKm: 24,
+    tailpipePerKm: 0.01,
+  },
+  car: {
+    speedKmh: 22,
+    inhalationM3PerHr: 0.65,
+    exposureFactor: 0.85,
+    co2PerKm: 170,
+    tailpipePerKm: 0.42,
+  },
+  two_wheeler: {
+    speedKmh: 25,
+    inhalationM3PerHr: 0.95,
+    exposureFactor: 1.35,
+    co2PerKm: 65,
+    tailpipePerKm: 0.34,
+  },
 };
 
 const ALL_MODES: readonly CommuteMode[] = ['metro', 'bus', 'car', 'two_wheeler', 'bike', 'walk'];
@@ -57,4 +93,3 @@ export function compareCommuteModes(
     };
   });
 }
-

@@ -134,7 +134,8 @@ export function AqiHero({ t, locale, airQuality, isLoading }: AqiHeroProps) {
 
   if (!airQuality) return null;
 
-  const { current, location, bestOutdoorWindow, hourly, isLive, isSimulated, sourceNote } = airQuality;
+  const { current, location, bestOutdoorWindow, hourly, isLive, isSimulated, sourceNote } =
+    airQuality;
   const effectiveAqi = resolveEffectiveAqi(current.usAqi, current.pm25);
   const category = getAqiCategory(effectiveAqi, current.pm25);
   const maxHourlyPm = Math.max(40, ...hourly.map((h) => h.pm25 ?? 0));
@@ -255,7 +256,8 @@ export function AqiHero({ t, locale, airQuality, isLoading }: AqiHeroProps) {
                 </span>
               </p>
               <p className="mt-1 text-sm font-bold tabular-nums">
-                {formatMetric(current.windSpeedKmh, 'km/h')} • {formatMetric(current.humidityPct, '%')}
+                {formatMetric(current.windSpeedKmh, 'km/h')} •{' '}
+                {formatMetric(current.humidityPct, '%')}
               </p>
             </div>
           </div>
@@ -337,4 +339,3 @@ export function AqiHero({ t, locale, airQuality, isLoading }: AqiHeroProps) {
     </section>
   );
 }
-

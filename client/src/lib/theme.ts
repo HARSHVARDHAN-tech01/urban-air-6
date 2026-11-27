@@ -17,7 +17,10 @@ export function getStoredThemePreference(): ColorSchemePreference {
   return 'system';
 }
 
-export function getEffectiveTheme(pref: ColorSchemePreference, systemDark: boolean): 'light' | 'dark' {
+export function getEffectiveTheme(
+  pref: ColorSchemePreference,
+  systemDark: boolean,
+): 'light' | 'dark' {
   if (pref === 'system') return systemDark ? 'dark' : 'light';
   return pref;
 }
@@ -60,4 +63,3 @@ export function toggleColorScheme(
 }
 
 export { THEME_STORAGE_KEY };
-

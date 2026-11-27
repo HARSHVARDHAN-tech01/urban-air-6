@@ -1,4 +1,9 @@
-import { DEMO_SCENARIOS, type DemoScenario, type Locale, type TranslationBundle } from '@airwise/shared';
+import {
+  DEMO_SCENARIOS,
+  type DemoScenario,
+  type Locale,
+  type TranslationBundle,
+} from '@airwise/shared';
 import { Sparkles } from 'lucide-react';
 
 interface DemoScenariosProps {
@@ -18,7 +23,10 @@ export function DemoScenarios({
     <section aria-labelledby="demo-scenarios-title" className="mt-4">
       <div className="mb-2 flex items-center gap-2">
         <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-        <h2 id="demo-scenarios-title" className="text-xs font-bold uppercase tracking-wider text-muted">
+        <h2
+          id="demo-scenarios-title"
+          className="text-xs font-bold uppercase tracking-wider text-muted"
+        >
           {t.demoScenariosHeading}
         </h2>
       </div>
@@ -50,4 +58,3 @@ export function DemoScenarios({
     </section>
   );
 }
-

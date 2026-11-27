@@ -88,4 +88,3 @@ export function TipCard({ tip, t, isAdopted, onToggleAdopt }: TipCardProps) {
     </article>
   );
 }
-

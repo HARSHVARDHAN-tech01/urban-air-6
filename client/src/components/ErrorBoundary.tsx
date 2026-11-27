@@ -34,10 +34,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.hasError) {
       return (
         <main className="mx-auto max-w-xl px-6 py-16">
-          <div
-            role="alert"
-            className="surface-card space-y-4 p-6 text-center"
-          >
+          <div role="alert" className="surface-card space-y-4 p-6 text-center">
             <h1 className="text-xl font-extrabold">AirWise encountered a display error</h1>
             <p className="text-sm text-muted">{this.state.message}</p>
             <button
@@ -55,4 +52,3 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return this.props.children;
   }
 }
-

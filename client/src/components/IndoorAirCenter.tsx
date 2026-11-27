@@ -160,7 +160,8 @@ export function IndoorAirCenter({ t, locale }: IndoorAirCenterProps) {
           </div>
 
           <p className="text-[11px] text-muted">
-            Formula: CADR (CFM) = (Room Volume ft³ × Target ACH) / 60; 90% decay = (V / CADR) × ln(10).
+            Formula: CADR (CFM) = (Room Volume ft³ × Target ACH) / 60; 90% decay = (V / CADR) ×
+            ln(10).
           </p>
         </div>
 
@@ -178,12 +179,17 @@ export function IndoorAirCenter({ t, locale }: IndoorAirCenterProps) {
 
           <table className="w-full border-collapse text-start text-xs">
             <caption className="mb-2 text-start text-muted">
-              High-airflow DIY cube delivering ~350–500 CFM at roughly one-third commercial HEPA cost.
+              High-airflow DIY cube delivering ~350–500 CFM at roughly one-third commercial HEPA
+              cost.
             </caption>
             <thead>
               <tr className="border-b border-[var(--border-color)]">
-                <th scope="col" className="py-1.5 pe-3 font-bold">Component</th>
-                <th scope="col" className="py-1.5 font-bold">Est. Cost</th>
+                <th scope="col" className="py-1.5 pe-3 font-bold">
+                  Component
+                </th>
+                <th scope="col" className="py-1.5 font-bold">
+                  Est. Cost
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -203,4 +209,3 @@ export function IndoorAirCenter({ t, locale }: IndoorAirCenterProps) {
     </section>
   );
 }
-

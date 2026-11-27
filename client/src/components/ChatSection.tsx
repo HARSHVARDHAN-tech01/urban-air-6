@@ -82,29 +82,27 @@ export function ChatSection({
         className="mt-4 max-h-96 space-y-3 overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)]/30 p-4"
       >
         {messages.length === 0 ? (
-          <p className="text-sm text-muted">
-            {t.chatPlaceholder}
-          </p>
+          <p className="text-sm text-muted">{t.chatPlaceholder}</p>
         ) : (
           messages.map((msg, idx) => (
             <div
               key={`${msg.timestamp}-${idx}`}
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-                <div
-                  className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
-                    msg.role === 'user'
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-medium'
-                      : 'border border-[var(--border-color)] bg-[var(--bg-surface)]'
-                  }`}
-                >
-                  {msg.role === 'assistant' && msg.source && (
-                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">
-                      {msg.source === 'gemini' ? t.geminiBadge : t.offlineBadge}
-                    </p>
-                  )}
-                  {msg.content}
-                </div>
+              <div
+                className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
+                  msg.role === 'user'
+                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-medium'
+                    : 'border border-[var(--border-color)] bg-[var(--bg-surface)]'
+                }`}
+              >
+                {msg.role === 'assistant' && msg.source && (
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">
+                    {msg.source === 'gemini' ? t.geminiBadge : t.offlineBadge}
+                  </p>
+                )}
+                {msg.content}
+              </div>
             </div>
           ))
         )}
@@ -114,7 +112,11 @@ export function ChatSection({
         )}
       </div>
 
-      <form ref={formRef} onSubmit={handleFormSubmit} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+      <form
+        ref={formRef}
+        onSubmit={handleFormSubmit}
+        className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+      >
         <div className="flex-1">
           <label htmlFor={inputId} className="visually-hidden">
             {t.chatHeading}
@@ -142,10 +144,12 @@ export function ChatSection({
       </form>
 
       <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
-        <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+        <ShieldAlert
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+          aria-hidden="true"
+        />
         <span>{t.medicalGuardrail}</span>
       </p>
     </section>
   );
 }
-

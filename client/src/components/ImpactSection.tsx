@@ -1,10 +1,22 @@
-import type { ImpactBreakdown, Locale, TranslationBundle } from '@airwise/shared';
+import { useMemo } from 'react';
+import {
+  calculateImpactMetrics,
+  collectPlanTips,
+  type AirQualityData,
+  type AirWisePlan,
+  type Locale,
+  type TranslationBundle,
+  type UserProfile,
+} from '@airwise/shared';
 import { Award, BarChart3, ChevronDown } from 'lucide-react';
 
 interface ImpactSectionProps {
   t: TranslationBundle;
   locale: Locale;
-  impact: ImpactBreakdown;
+  airQuality: AirQualityData | null;
+  profile: UserProfile;
+  plan: AirWisePlan;
+  adoptedIds: Set<string>;
 }
 
 function ScoreRing({ score, label }: { score: number; label: string }) {
@@ -134,7 +146,24 @@ function ComparisonBarPair({
   );
 }
 
-export function ImpactSection({ t, locale, impact }: ImpactSectionProps) {
+export function ImpactSection({
+  t,
+  locale,
+  airQuality,
+  profile,
+  plan,
+  adoptedIds,
+}: ImpactSectionProps) {
+  const allTips = useMemo(() => collectPlanTips(plan), [plan]);
+  const adoptedTips = useMemo(
+    () => allTips.filter((tip) => adoptedIds.has(tip.id)),
+    [allTips, adoptedIds],
+  );
+  const impact = useMemo(
+    () => calculateImpactMetrics(airQuality, profile, adoptedTips, allTips.length),
+    [airQuality, profile, adoptedTips, allTips.length],
+  );
+
   return (
     <section aria-labelledby="impact-heading" className="surface-card mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -166,7 +195,8 @@ export function ImpactSection({ t, locale, impact }: ImpactSectionProps) {
           </p>
           {impact.tailpipePollutantsAvoidedGramsDay > 0 && (
             <p className="mt-2 rounded-lg bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold tabular-nums">
-              ~{impact.tailpipePollutantsAvoidedGramsDay} g tailpipe NOₓ / PM avoided ({t.estimateBadge})
+              ~{impact.tailpipePollutantsAvoidedGramsDay} g tailpipe NOₓ / PM avoided (
+              {t.estimateBadge})
             </p>
           )}
         </div>
@@ -267,4 +297,3 @@ export function ImpactSection({ t, locale, impact }: ImpactSectionProps) {
     </section>
   );
 }
-

@@ -1,11 +1,7 @@
 export type Locale = 'en' | 'hi' | 'es' | 'ar';
 
 export type HouseholdType =
-  | 'family_with_kids'
-  | 'elderly_members'
-  | 'students'
-  | 'working_professionals'
-  | 'community_rwa';
+  'family_with_kids' | 'elderly_members' | 'students' | 'working_professionals' | 'community_rwa';
 
 export type HealthSensitivity = 'asthma' | 'allergies' | 'respiratory_heart' | 'none';
 
@@ -13,11 +9,7 @@ export type CommuteMode = 'walk' | 'bike' | 'bus' | 'metro' | 'car' | 'two_wheel
 
 export type DwellingType = 'apartment' | 'independent_house';
 
-export type VentilationType =
-  | 'well_ventilated'
-  | 'cross_breeze'
-  | 'drafty_gaps'
-  | 'sealed_ac';
+export type VentilationType = 'well_ventilated' | 'cross_breeze' | 'drafty_gaps' | 'sealed_ac';
 
 export type BudgetLevel = 'zero_cost' | 'low' | 'flexible';
 
@@ -169,23 +161,16 @@ export interface ChatRequest {
   airQuality: AirQualityData;
   planSummary?: string;
   history: ChatMessage[];
-  previousInteractionId?: string;
 }
 
 export interface ChatResponse {
   reply: string;
-  interactionId?: string;
   source: 'gemini' | 'fallback';
   disclaimer: string;
 }
 
 export type AqiBandKey =
-  | 'good'
-  | 'moderate'
-  | 'sensitive'
-  | 'unhealthy'
-  | 'very_unhealthy'
-  | 'hazardous';
+  'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous';
 
 export interface AqiCategoryInfo {
   band: AqiBandKey;
@@ -226,4 +211,3 @@ export interface DemoScenario {
   fallbackAirQuality: AirQualityData;
   suggestedQuestion: Record<Locale, string>;
 }
-

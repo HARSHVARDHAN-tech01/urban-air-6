@@ -11,21 +11,9 @@ export const HouseholdTypeSchema = z.enum([
   'community_rwa',
 ]);
 
-export const HealthSensitivitySchema = z.enum([
-  'asthma',
-  'allergies',
-  'respiratory_heart',
-  'none',
-]);
+export const HealthSensitivitySchema = z.enum(['asthma', 'allergies', 'respiratory_heart', 'none']);
 
-export const CommuteModeSchema = z.enum([
-  'walk',
-  'bike',
-  'bus',
-  'metro',
-  'car',
-  'two_wheeler',
-]);
+export const CommuteModeSchema = z.enum(['walk', 'bike', 'bus', 'metro', 'car', 'two_wheeler']);
 
 export const DwellingTypeSchema = z.enum(['apartment', 'independent_house']);
 
@@ -104,10 +92,12 @@ export const AirQualityDataSchema = z.object({
     .nullable(),
 });
 
-export const PlanRequestSchema = z.object({
-  profile: UserProfileSchema,
-  airQuality: AirQualityDataSchema,
-});
+export const PlanRequestSchema = z
+  .object({
+    profile: UserProfileSchema,
+    airQuality: AirQualityDataSchema,
+  })
+  .strict();
 
 export const ChatMessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
@@ -116,15 +106,16 @@ export const ChatMessageSchema = z.object({
   source: z.enum(['gemini', 'fallback']).optional(),
 });
 
-export const ChatRequestSchema = z.object({
-  message: z.string().trim().min(1).max(1200),
-  locale: LocaleSchema.default('en'),
-  profile: UserProfileSchema,
-  airQuality: AirQualityDataSchema,
-  planSummary: z.string().max(4000).optional(),
-  history: z.array(ChatMessageSchema).max(20).default([]),
-  previousInteractionId: z.string().max(256).optional(),
-});
+export const ChatRequestSchema = z
+  .object({
+    message: z.string().trim().min(1).max(1200),
+    locale: LocaleSchema.default('en'),
+    profile: UserProfileSchema,
+    airQuality: AirQualityDataSchema,
+    planSummary: z.string().max(4000).optional(),
+    history: z.array(ChatMessageSchema).max(20).default([]),
+  })
+  .strict();
 
 export const CostLevelSchema = z.enum(['free', 'under_500_inr', 'purifier_level']);
 export const EffortLevelSchema = z.enum(['low', 'medium', 'high']);
@@ -192,7 +183,10 @@ const TIP_JSON_SCHEMA = {
     id: { type: 'string', description: 'Unique short slug ID for the tip, e.g. seal-window-gaps' },
     title: { type: 'string', description: 'Short actionable headline' },
     action: { type: 'string', description: 'Concrete step-by-step recommendation' },
-    why_it_matters: { type: 'string', description: 'Scientific or practical explanation of why it helps' },
+    why_it_matters: {
+      type: 'string',
+      description: 'Scientific or practical explanation of why it helps',
+    },
     estimated_impact: {
       type: 'string',
       description: 'Explicitly labeled estimate of exposure reduction or emissions avoided',
@@ -312,17 +306,32 @@ const COST_RANK: Record<ActionTip['cost_level'], number> = {
   purifier_level: 2,
 };
 
+function stripControlChars(input: string, preserveNewlines: boolean): string {
+  let out = '';
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    const isLineBreak = code === 10 || code === 13 || code === 9;
+    if ((code < 32 && !(preserveNewlines && isLineBreak)) || code === 127) {
+      out += preserveNewlines ? '' : ' ';
+    } else {
+      out += input[i] ?? '';
+    }
+  }
+  return out;
+}
+
 /**
  * Strips HTML brackets and unsafe ASCII control characters so untrusted
  * LLM or user text renders safely across all surfaces.
  */
 export function sanitizePlainText(value: string, preserveNewlines = false): string {
-  const withoutControls = preserveNewlines
-    ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    : value.replace(/[\u0000-\u001F\u007F]/g, ' ');
+  const withoutControls = stripControlChars(value, preserveNewlines);
   const withoutBrackets = withoutControls.replace(/[<>]/g, '');
   return preserveNewlines
-    ? withoutBrackets.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+    ? withoutBrackets
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
     : withoutBrackets.replace(/\s+/g, ' ').trim();
 }
 
@@ -337,7 +346,10 @@ export function prioritizeTipsByEfficiency(tips: ActionTip[]): ActionTip[] {
   const seenIds = new Set<string>();
   return tips
     .map((tip, idx) => {
-      const cleanId = sanitizeText(tip.id).toLowerCase().replace(/[^a-z0-9-_]/g, '-') || `tip-${idx}`;
+      const cleanId =
+        sanitizeText(tip.id)
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]/g, '-') || `tip-${idx}`;
       const uniqueId = seenIds.has(cleanId) ? `${cleanId}-${idx}` : cleanId;
       seenIds.add(uniqueId);
       const score = Number(
@@ -367,7 +379,7 @@ export function prioritizeTipsByEfficiency(tips: ActionTip[]): ActionTip[] {
 export function parseAndValidatePlanJson(rawText: string): GeminiPlanPayload {
   const trimmed = rawText.trim();
   const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
+  const candidate = fenceMatch?.[1] ? fenceMatch[1].trim() : trimmed;
   const firstBrace = candidate.indexOf('{');
   const lastBrace = candidate.lastIndexOf('}');
   const jsonSlice =
@@ -439,12 +451,8 @@ export function parseAndValidatePlanJson(rawText: string): GeminiPlanPayload {
     'evening',
   );
   sanitized.indoor_hacks = dedupeSection(sanitized.indoor_hacks, 'indoor');
-  sanitized.sustainable_alternatives = dedupeSection(
-    sanitized.sustainable_alternatives,
-    'sustain',
-  );
+  sanitized.sustainable_alternatives = dedupeSection(sanitized.sustainable_alternatives, 'sustain');
   sanitized.community_actions = dedupeSection(sanitized.community_actions, 'community');
 
   return sanitized;
 }
-

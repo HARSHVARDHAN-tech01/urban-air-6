@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../middleware/errorHandler.js';
-import { fetchLiveAirQuality } from '../services/openMeteo.js';
+import { fetchLiveAirQuality } from '../services/airQualityService.js';
 
 export const airQualityRouter = Router();
 
@@ -25,7 +25,10 @@ airQualityRouter.get('/', async (req, res, next) => {
     });
     res.json(data);
   } catch (err) {
-    if (err instanceof Error && (err.message.startsWith('Upstream HTTP') || err.name === 'TimeoutError')) {
+    if (
+      err instanceof Error &&
+      (err.message.startsWith('Upstream HTTP') || err.name === 'TimeoutError')
+    ) {
       next(
         new HttpError(
           502,
@@ -38,4 +41,3 @@ airQualityRouter.get('/', async (req, res, next) => {
     next(err);
   }
 });
-

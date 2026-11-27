@@ -40,4 +40,3 @@ export function EmergencyAdvisory({ airQuality, locale }: EmergencyAdvisoryProps
     </div>
   );
 }
-

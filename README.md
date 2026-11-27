@@ -69,38 +69,42 @@ flowchart TD
 
 Copy `.env.example` to `.env`:
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `PORT` | No | `8080` | HTTP port for Express server |
-| `NODE_ENV` | No | `development` | `development`, `production`, or `test` |
-| `GEMINI_API_KEY` | Recommended | `""` | Server-side Google Gemini API key (never exposed to browser) |
-| `GEMINI_MODEL` | No | `gemini-3.8-flash` | Gemini model ID (uses current Flash replacing deprecated `gemini-2.5-flash`) |
-| `CORS_ORIGIN` | No | `http://localhost:5173,http://localhost:8080` | Comma-separated allowed origins |
-| `RATE_LIMIT_WINDOW_MS` | No | `900000` | Rate limit window in ms (15 minutes) |
-| `RATE_LIMIT_API_MAX` | No | `120` | Max requests per window for `/api/*` |
-| `RATE_LIMIT_AI_MAX` | No | `30` | Max requests per window for `/api/plan` and `/api/chat` |
+| Variable               | Required    | Default                                       | Description                                                                  |
+| ---------------------- | ----------- | --------------------------------------------- | ---------------------------------------------------------------------------- |
+| `PORT`                 | No          | `8080`                                        | HTTP port for Express server                                                 |
+| `NODE_ENV`             | No          | `development`                                 | `development`, `production`, or `test`                                       |
+| `GEMINI_API_KEY`       | Recommended | `""`                                          | Server-side Google Gemini API key (never exposed to browser)                 |
+| `GEMINI_MODEL`         | No          | `gemini-3.8-flash`                            | Gemini model ID (uses current Flash replacing deprecated `gemini-2.5-flash`) |
+| `CORS_ORIGIN`          | No          | `http://localhost:5173,http://localhost:8080` | Comma-separated allowed origins                                              |
+| `RATE_LIMIT_WINDOW_MS` | No          | `900000`                                      | Rate limit window in ms (15 minutes)                                         |
+| `RATE_LIMIT_API_MAX`   | No          | `120`                                         | Max requests per window for `/api/*`                                         |
+| `RATE_LIMIT_AI_MAX`    | No          | `30`                                          | Max requests per window for `/api/plan` and `/api/chat`                      |
 
 ---
 
 ## Local Setup & Run Commands
 
 1. **Install dependencies**:
+
    ```bash
    npm install
    ```
 
 2. **Configure environment**:
+
    ```bash
    cp .env.example .env
    # Add your GEMINI_API_KEY to .env (optional: app also runs in smart fallback mode without a key)
    ```
 
 3. **Run in development mode** (starts Express backend on `:8080` and Vite client on `:5173`):
+
    ```bash
    npm run dev
    ```
 
 4. **Typecheck, test, and build**:
+
    ```bash
    npm run typecheck
    npm test
@@ -118,6 +122,7 @@ Copy `.env.example` to `.env`:
 ## Deploy to Google Cloud Run
 
 1. **Authenticate & set project**:
+
    ```bash
    gcloud auth login
    gcloud config set project YOUR_GCP_PROJECT_ID
@@ -125,11 +130,13 @@ Copy `.env.example` to `.env`:
    ```
 
 2. **Store your Gemini API key securely in Secret Manager** (recommended):
+
    ```bash
    printf '%s' "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key --data-file=-
    ```
 
 3. **Build and deploy directly from source**:
+
    ```bash
    gcloud run deploy airwise \
      --source . \
@@ -150,4 +157,3 @@ Copy `.env.example` to `.env`:
 1. **Delhi — Family with an Asthmatic Child**: Severe winter smog, 10 km car commute, drafty apartment without purifier, low budget. Highlights shifting school/play routines out of morning inversion, window gap sealing, N95 fit, and car-to-metro emissions savings.
 2. **Lucknow — Elderly Couple in an Apartment**: High winter haze, heart/lung sensitivity, 2 km morning walk, sealed AC apartment with HEPA purifier. Highlights moving early-morning walks to the warmest afternoon dispersion window and optimizing existing HEPA placement.
 3. **Pune — College Student on a Two-Wheeler**: Moderate-to-unhealthy roadside dust/NO₂ exposure, 12 km two-wheeler commute, dust allergies, zero-cost budget. Focuses on zero-cost route optimization, wet mopping, avoiding open burning, and bus/metro swaps.
-

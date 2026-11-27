@@ -1,14 +1,31 @@
 import { useEffect, useState } from 'react';
-import { getLocaleMeta, getTranslations, type Locale } from '@airwise/shared';
+import {
+  getLocaleMeta,
+  getTranslations,
+  loadTranslations,
+  type Locale,
+  type TranslationBundle,
+} from '@airwise/shared';
 
 /**
- * Manages the active locale and keeps document `<html lang dir>` synchronized
- * so RTL languages like Arabic flip page layout automatically.
+ * Manages the active locale, lazily loads non-English bundles, and keeps
+ * document `<html lang dir>` synchronized so RTL languages like Arabic flip layout automatically.
  */
 export function useLocale(initialLocale: Locale) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
+  const [bundle, setBundle] = useState<TranslationBundle>(() => getTranslations(initialLocale));
   const meta = getLocaleMeta(locale);
-  const t = getTranslations(locale);
+
+  useEffect(() => {
+    let cancelled = false;
+    setBundle(getTranslations(locale));
+    void loadTranslations(locale).then((loaded) => {
+      if (!cancelled) setBundle(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   useEffect(() => {
     document.documentElement.lang = meta.code;
@@ -18,8 +35,7 @@ export function useLocale(initialLocale: Locale) {
   return {
     locale,
     setLocale,
-    t,
+    t: bundle,
     dir: meta.dir,
   };
 }
-

@@ -84,4 +84,3 @@ export async function sendChatMessage(params: {
     body: JSON.stringify(params),
   });
 }
-

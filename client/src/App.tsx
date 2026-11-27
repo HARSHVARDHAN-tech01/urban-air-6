@@ -1,8 +1,6 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DEMO_SCENARIOS,
-  calculateImpactMetrics,
-  collectPlanTips,
+  DEFAULT_AIR_QUALITY,
   type DemoScenario,
   type Locale,
   type LocationResult,
@@ -11,11 +9,8 @@ import {
 } from '@airwise/shared';
 import { AlertCircle, X } from 'lucide-react';
 import { AqiHero } from './components/AqiHero.js';
-import { DemoScenarios } from './components/DemoScenarios.js';
-import { EmergencyAdvisory } from './components/EmergencyAdvisory.js';
 import { Header } from './components/Header.js';
 import { LocationSearch } from './components/LocationSearch.js';
-import { ProfileForm } from './components/ProfileForm.js';
 import { SimulatorControls } from './components/SimulatorControls.js';
 import { useAirQuality } from './hooks/useAirQuality.js';
 import { useChat } from './hooks/useChat.js';
@@ -23,15 +18,43 @@ import { useLocale } from './hooks/useLocale.js';
 import { usePlan } from './hooks/usePlan.js';
 import { useSimulation } from './hooks/useSimulation.js';
 import { useTheme } from './hooks/useTheme.js';
-import { DEFAULT_PROFILE, clearPersistedState, loadPersistedState, savePersistedState } from './lib/storage.js';
+import {
+  DEFAULT_PROFILE,
+  clearPersistedState,
+  loadPersistedState,
+  savePersistedState,
+} from './lib/storage.js';
 
-const PlanSection = lazy(() => import('./components/PlanSection.js').then((m) => ({ default: m.PlanSection })));
-const HourlySchedule = lazy(() => import('./components/HourlySchedule.js').then((m) => ({ default: m.HourlySchedule })));
-const IndoorAirCenter = lazy(() => import('./components/IndoorAirCenter.js').then((m) => ({ default: m.IndoorAirCenter })));
-const CommuteComparison = lazy(() => import('./components/CommuteComparison.js').then((m) => ({ default: m.CommuteComparison })));
-const CommunityHub = lazy(() => import('./components/CommunityHub.js').then((m) => ({ default: m.CommunityHub })));
-const ImpactSection = lazy(() => import('./components/ImpactSection.js').then((m) => ({ default: m.ImpactSection })));
-const ChatSection = lazy(() => import('./components/ChatSection.js').then((m) => ({ default: m.ChatSection })));
+const DemoScenarios = lazy(() =>
+  import('./components/DemoScenarios.js').then((m) => ({ default: m.DemoScenarios })),
+);
+const EmergencyAdvisory = lazy(() =>
+  import('./components/EmergencyAdvisory.js').then((m) => ({ default: m.EmergencyAdvisory })),
+);
+const ProfileForm = lazy(() =>
+  import('./components/ProfileForm.js').then((m) => ({ default: m.ProfileForm })),
+);
+const PlanSection = lazy(() =>
+  import('./components/PlanSection.js').then((m) => ({ default: m.PlanSection })),
+);
+const HourlySchedule = lazy(() =>
+  import('./components/HourlySchedule.js').then((m) => ({ default: m.HourlySchedule })),
+);
+const IndoorAirCenter = lazy(() =>
+  import('./components/IndoorAirCenter.js').then((m) => ({ default: m.IndoorAirCenter })),
+);
+const CommuteComparison = lazy(() =>
+  import('./components/CommuteComparison.js').then((m) => ({ default: m.CommuteComparison })),
+);
+const CommunityHub = lazy(() =>
+  import('./components/CommunityHub.js').then((m) => ({ default: m.CommunityHub })),
+);
+const ImpactSection = lazy(() =>
+  import('./components/ImpactSection.js').then((m) => ({ default: m.ImpactSection })),
+);
+const ChatSection = lazy(() =>
+  import('./components/ChatSection.js').then((m) => ({ default: m.ChatSection })),
+);
 
 function SectionFallback() {
   return <div className="surface-card mt-6 h-36 animate-pulse p-6" aria-busy="true" />;
@@ -47,15 +70,21 @@ export function App() {
     saved?.selectedPledges ?? ['no_waste_burning', 'wet_sweeping'],
   );
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(
-    saved ? null : DEMO_SCENARIOS[0]?.id ?? null,
+    saved ? null : 'delhi-family-asthma',
   );
   const [restoredBanner, setRestoredBanner] = useState<boolean>(Boolean(saved?.plan));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
   const errorBannerRef = useRef<HTMLDivElement>(null);
 
-  const { airQuality, setAirQuality, isLoadingAq, isLocating, loadLocationAirQuality, detectGeolocation } =
-    useAirQuality(saved?.airQuality ?? DEMO_SCENARIOS[0]?.fallbackAirQuality ?? null);
+  const {
+    airQuality,
+    setAirQuality,
+    isLoadingAq,
+    isLocating,
+    loadLocationAirQuality,
+    detectGeolocation,
+  } = useAirQuality(saved?.airQuality ?? DEFAULT_AIR_QUALITY);
   const { simulationMode, setSimulationMode, displayedAirQuality } = useSimulation(airQuality);
   const { plan, adoptedTipIds, isGeneratingPlan, runPlanGeneration, toggleAdoptTip } = usePlan(
     saved?.plan ?? null,
@@ -66,18 +95,19 @@ export function App() {
     locale,
   );
 
-  function showError(msg: string) {
+  const showError = useCallback((msg: string) => {
     setErrorMsg(msg);
     queueMicrotask(() => errorBannerRef.current?.focus());
-  }
+  }, []);
 
+  const didAutoLoadRef = useRef(false);
   useEffect(() => {
-    if (saved?.airQuality || !DEMO_SCENARIOS[0]) return;
-    const scenario = DEMO_SCENARIOS[0];
+    if (didAutoLoadRef.current || saved?.airQuality) return;
+    didAutoLoadRef.current = true;
     void (async () => {
       const aq = await loadLocationAirQuality(
-        scenario.fallbackAirQuality.location,
-        scenario.fallbackAirQuality,
+        DEFAULT_AIR_QUALITY.location,
+        DEFAULT_AIR_QUALITY,
         showError,
         setStatusAnnouncement,
       );
@@ -85,8 +115,7 @@ export function App() {
         await runPlanGeneration(aq, DEFAULT_PROFILE, showError, setStatusAnnouncement);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [saved, loadLocationAirQuality, runPlanGeneration, showError]);
 
   useEffect(() => {
     savePersistedState({
@@ -106,7 +135,12 @@ export function App() {
     fallback?: typeof airQuality,
   ) {
     setSimulationMode('live');
-    const aq = await loadLocationAirQuality(loc, fallback ?? undefined, showError, setStatusAnnouncement);
+    const aq = await loadLocationAirQuality(
+      loc,
+      fallback ?? undefined,
+      showError,
+      setStatusAnnouncement,
+    );
     if (aq) {
       await runPlanGeneration(aq, nextProfile, showError, setStatusAnnouncement);
     }
@@ -145,26 +179,21 @@ export function App() {
   }
 
   function handleTogglePledge(id: string) {
-    setSelectedPledges((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
+    setSelectedPledges((prev) =>
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
+    );
   }
 
   function handleResetSaved() {
     clearPersistedState();
     setRestoredBanner(false);
     clearChat();
-    if (DEMO_SCENARIOS[0]) handleSelectScenario(DEMO_SCENARIOS[0]);
+    void import('@airwise/shared').then(({ DEMO_SCENARIOS }) => {
+      if (DEMO_SCENARIOS[0]) handleSelectScenario(DEMO_SCENARIOS[0]);
+    });
   }
 
-  const allTips = useMemo(() => collectPlanTips(plan), [plan]);
   const adoptedIdSet = useMemo(() => new Set(adoptedTipIds), [adoptedTipIds]);
-  const adoptedTips = useMemo(
-    () => allTips.filter((tip) => adoptedIdSet.has(tip.id)),
-    [allTips, adoptedIdSet],
-  );
-  const impactBreakdown = useMemo(
-    () => calculateImpactMetrics(displayedAirQuality, profile, adoptedTips, allTips.length),
-    [displayedAirQuality, profile, adoptedTips, allTips.length],
-  );
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -194,7 +223,12 @@ export function App() {
           {restoredBanner && (
             <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3.5 py-2.5 text-xs font-semibold">
               <span>{t.savedBanner}</span>
-              <button type="button" onClick={() => setRestoredBanner(false)} aria-label={t.errorDismiss} className="rounded p-1">
+              <button
+                type="button"
+                onClick={() => setRestoredBanner(false)}
+                aria-label={t.errorDismiss}
+                className="rounded p-1"
+              >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -211,7 +245,11 @@ export function App() {
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{errorMsg}</span>
               </div>
-              <button type="button" onClick={() => setErrorMsg(null)} className="text-xs font-bold underline">
+              <button
+                type="button"
+                onClick={() => setErrorMsg(null)}
+                className="text-xs font-bold underline"
+              >
                 {t.errorDismiss}
               </button>
             </div>
@@ -239,37 +277,84 @@ export function App() {
             />
           </div>
 
-          <DemoScenarios t={t} locale={locale} activeScenarioId={activeScenarioId} onSelectScenario={handleSelectScenario} />
+          <Suspense
+            fallback={<div className="mt-4 h-20 animate-pulse rounded-xl bg-[var(--bg-subtle)]" />}
+          >
+            <DemoScenarios
+              t={t}
+              locale={locale}
+              activeScenarioId={activeScenarioId}
+              onSelectScenario={handleSelectScenario}
+            />
+          </Suspense>
           <SimulatorControls t={t} mode={simulationMode} onChangeMode={handleSimulationChange} />
         </section>
 
-        <EmergencyAdvisory airQuality={displayedAirQuality} locale={locale} />
+        <Suspense fallback={null}>
+          <EmergencyAdvisory airQuality={displayedAirQuality} locale={locale} />
+        </Suspense>
         <AqiHero t={t} locale={locale} airQuality={displayedAirQuality} isLoading={isLoadingAq} />
 
-        <ProfileForm
-          t={t}
-          profile={profile}
-          onChange={setProfile}
-          onSubmit={() => {
-            if (displayedAirQuality) {
-              setRestoredBanner(false);
-              setAirQuality(airQuality);
-              void runPlanGeneration(displayedAirQuality, { ...profile, locale }, showError, setStatusAnnouncement);
-            }
-          }}
-          isGenerating={isGeneratingPlan}
-          disabled={!displayedAirQuality}
-        />
-
         <Suspense fallback={<SectionFallback />}>
-          <PlanSection t={t} plan={plan} isLoading={isGeneratingPlan} adoptedIds={adoptedIdSet} onToggleAdopt={toggleAdoptTip} />
-          {displayedAirQuality && <HourlySchedule t={t} locale={locale} airQuality={displayedAirQuality} profile={profile} />}
+          <ProfileForm
+            t={t}
+            profile={profile}
+            onChange={setProfile}
+            onSubmit={() => {
+              if (displayedAirQuality) {
+                setRestoredBanner(false);
+                setAirQuality(airQuality);
+                void runPlanGeneration(
+                  displayedAirQuality,
+                  { ...profile, locale },
+                  showError,
+                  setStatusAnnouncement,
+                );
+              }
+            }}
+            isGenerating={isGeneratingPlan}
+            disabled={!displayedAirQuality}
+          />
+          <PlanSection
+            t={t}
+            plan={plan}
+            isLoading={isGeneratingPlan}
+            adoptedIds={adoptedIdSet}
+            onToggleAdopt={toggleAdoptTip}
+          />
+          {displayedAirQuality && (
+            <HourlySchedule
+              t={t}
+              locale={locale}
+              airQuality={displayedAirQuality}
+              profile={profile}
+            />
+          )}
           <IndoorAirCenter t={t} locale={locale} />
           {displayedAirQuality && (
-            <CommuteComparison t={t} distanceKm={profile.commuteDistanceKm} outdoorPm25={displayedAirQuality.current.pm25} currentMode={profile.commuteMode} />
+            <CommuteComparison
+              t={t}
+              distanceKm={profile.commuteDistanceKm}
+              outdoorPm25={displayedAirQuality.current.pm25}
+              currentMode={profile.commuteMode}
+            />
           )}
-          <CommunityHub t={t} locale={locale} selectedPledges={selectedPledges} onTogglePledge={handleTogglePledge} />
-          {plan && <ImpactSection t={t} locale={locale} impact={impactBreakdown} />}
+          <CommunityHub
+            t={t}
+            locale={locale}
+            selectedPledges={selectedPledges}
+            onTogglePledge={handleTogglePledge}
+          />
+          {plan && (
+            <ImpactSection
+              t={t}
+              locale={locale}
+              airQuality={displayedAirQuality}
+              profile={profile}
+              plan={plan}
+              adoptedIds={adoptedIdSet}
+            />
+          )}
           {displayedAirQuality && (
             <ChatSection
               t={t}
@@ -277,7 +362,15 @@ export function App() {
               messages={chatMessages}
               suggestedQuestions={suggestedQuestions}
               isSending={isSendingChat}
-              onSendMessage={(q) => submitQuestion({ question: q, airQuality: displayedAirQuality, profile, plan, onError: showError })}
+              onSendMessage={(q) =>
+                submitQuestion({
+                  question: q,
+                  airQuality: displayedAirQuality,
+                  profile,
+                  plan,
+                  onError: showError,
+                })
+              }
             />
           )}
         </Suspense>
@@ -285,7 +378,9 @@ export function App() {
 
       <footer className="mt-10 border-t border-[var(--border-color)] bg-[var(--bg-surface)] py-5 text-center text-xs text-muted">
         <div className="mx-auto max-w-6xl px-4">
-          <p>{t.appName} — {t.tagline} • Open-Meteo • {t.medicalGuardrail}</p>
+          <p>
+            {t.appName} — {t.tagline} • Open-Meteo • {t.medicalGuardrail}
+          </p>
         </div>
       </footer>
     </div>

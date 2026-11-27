@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../middleware/errorHandler.js';
-import { reverseGeocode, searchLocations } from '../services/openMeteo.js';
+import { reverseGeocode, searchLocations } from '../services/airQualityService.js';
 
 export const locationsRouter = Router();
 
@@ -37,4 +37,3 @@ locationsRouter.get('/reverse', async (req, res, next) => {
     next(err);
   }
 });
-

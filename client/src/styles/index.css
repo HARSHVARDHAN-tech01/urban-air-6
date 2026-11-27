@@ -1,11 +1,11 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark {
-  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
+  &:where(:root:has(> head > meta[name='color-scheme'][content='dark']) *) {
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:root:has(> head > meta[name="color-scheme"][content="light dark"]) *) {
+    &:where(:root:has(> head > meta[name='color-scheme'][content='light dark']) *) {
       @slot;
     }
   }
@@ -44,7 +44,12 @@
   --accent-contrast: var(--accent-contrast-light);
   --focus-ring: #0284c7;
 
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  font-family:
+    'Plus Jakarta Sans',
+    'Noto Sans Devanagari',
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -77,7 +82,7 @@
   }
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
   color-scheme: dark;
   --bg-canvas: var(--bg-canvas-dark);
   --bg-surface: var(--bg-surface-dark);
@@ -90,7 +95,7 @@
   --focus-ring: #38bdf8;
 }
 
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
+:root:has(> head > meta[name='color-scheme'][content='light']) {
   color-scheme: light;
   --bg-canvas: var(--bg-canvas-light);
   --bg-surface: var(--bg-surface-light);
@@ -133,7 +138,9 @@ body {
   color: var(--accent-contrast);
   font-weight: 700;
   min-height: 44px;
-  transition: filter 150ms ease, transform 120ms ease;
+  transition:
+    filter 150ms ease,
+    transform 120ms ease;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -189,7 +196,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -208,16 +217,52 @@ body {
 }
 
 /* Non-inline-style AQI band badge & legend classes for strict CSP */
-.aqi-badge-good { border-color: #15803d; background-color: light-dark(#dcfce7, #14532d); color: light-dark(#14532d, #86efac); }
-.aqi-badge-moderate { border-color: #ca8a04; background-color: light-dark(#fef9c3, #422006); color: light-dark(#713f12, #fde047); }
-.aqi-badge-sensitive { border-color: #ea580c; background-color: light-dark(#ffedd5, #431407); color: light-dark(#7c2d12, #fdba74); }
-.aqi-badge-unhealthy { border-color: #dc2626; background-color: light-dark(#fee2e2, #450a0a); color: light-dark(#7f1d1d, #fca5a5); }
-.aqi-badge-very_unhealthy { border-color: #9333ea; background-color: light-dark(#f3e8ff, #3b0764); color: light-dark(#581c87, #d8b4fe); }
-.aqi-badge-hazardous { border-color: #881337; background-color: light-dark(#ffe4e6, #4c0519); color: light-dark(#881337, #fda4af); }
+.aqi-badge-good {
+  border-color: #15803d;
+  background-color: light-dark(#dcfce7, #14532d);
+  color: light-dark(#14532d, #86efac);
+}
+.aqi-badge-moderate {
+  border-color: #ca8a04;
+  background-color: light-dark(#fef9c3, #422006);
+  color: light-dark(#713f12, #fde047);
+}
+.aqi-badge-sensitive {
+  border-color: #ea580c;
+  background-color: light-dark(#ffedd5, #431407);
+  color: light-dark(#7c2d12, #fdba74);
+}
+.aqi-badge-unhealthy {
+  border-color: #dc2626;
+  background-color: light-dark(#fee2e2, #450a0a);
+  color: light-dark(#7f1d1d, #fca5a5);
+}
+.aqi-badge-very_unhealthy {
+  border-color: #9333ea;
+  background-color: light-dark(#f3e8ff, #3b0764);
+  color: light-dark(#581c87, #d8b4fe);
+}
+.aqi-badge-hazardous {
+  border-color: #881337;
+  background-color: light-dark(#ffe4e6, #4c0519);
+  color: light-dark(#881337, #fda4af);
+}
 
-.aqi-legend-good { border-color: #15803d; }
-.aqi-legend-moderate { border-color: #ca8a04; }
-.aqi-legend-sensitive { border-color: #ea580c; }
-.aqi-legend-unhealthy { border-color: #dc2626; }
-.aqi-legend-very_unhealthy { border-color: #9333ea; }
-.aqi-legend-hazardous { border-color: #881337; }
+.aqi-legend-good {
+  border-color: #15803d;
+}
+.aqi-legend-moderate {
+  border-color: #ca8a04;
+}
+.aqi-legend-sensitive {
+  border-color: #ea580c;
+}
+.aqi-legend-unhealthy {
+  border-color: #dc2626;
+}
+.aqi-legend-very_unhealthy {
+  border-color: #9333ea;
+}
+.aqi-legend-hazardous {
+  border-color: #881337;
+}

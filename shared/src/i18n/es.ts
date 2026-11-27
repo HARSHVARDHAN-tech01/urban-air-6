@@ -179,4 +179,3 @@ export const ES_TRANSLATIONS: TranslationBundle = {
   medicalGuardrail:
     'Guía informativa solamente, no consejo médico. Consulta a un médico por asma o síntomas persistentes.',
 };
-

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { PlanRequestSchema } from '@airwise/shared';
+import { PlanRequestSchema } from '@airwise/shared/schemas';
 import { aiRateLimiter } from '../middleware/rateLimit.js';
-import { generatePersonalizedPlan } from '../services/gemini.js';
+import { generatePersonalizedPlan } from '../services/planService.js';
 
 export const planRouter = Router();
 
@@ -14,4 +14,3 @@ planRouter.post('/', aiRateLimiter, async (req, res, next) => {
     next(err);
   }
 });
-

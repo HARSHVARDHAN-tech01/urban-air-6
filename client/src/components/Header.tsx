@@ -1,6 +1,11 @@
-import { LOCALE_META, SUPPORTED_LOCALES, type Locale, type TranslationBundle } from '@airwise/shared';
+import {
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  type Locale,
+  type TranslationBundle,
+} from '@airwise/shared';
 import { Moon, RotateCcw, Sun, Wind } from 'lucide-react';
-import type { ColorSchemePreference } from '../lib/theme.js';
+import type { ColorSchemePreference } from '../hooks/useTheme.js';
 
 interface HeaderProps {
   t: TranslationBundle;
@@ -80,7 +85,11 @@ export function Header({
             aria-pressed={isDark}
             className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 text-xs"
           >
-            {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            {isDark ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
             <span>{isDark ? t.lightMode : t.darkMode}</span>
             {themePref === 'system' && (
               <span className="text-[10px] opacity-75">({t.systemMode})</span>

@@ -45,12 +45,7 @@ const RWA_CHECKLIST: readonly Record<Locale, string>[] = [
  * Interactive community pledge tracker and RWA/School action checklist
  * computing collective CO₂e and PM2.5 averted totals.
  */
-export function CommunityHub({
-  t,
-  locale,
-  selectedPledges,
-  onTogglePledge,
-}: CommunityHubProps) {
+export function CommunityHub({ t, locale, selectedPledges, onTogglePledge }: CommunityHubProps) {
   const householdsId = useId();
   const [households, setHouseholds] = useState(10);
   const [checkedRwa, setCheckedRwa] = useState<string[]>([]);
@@ -120,7 +115,10 @@ export function CommunityHub({
                   }`}
                 >
                   {active ? (
-                    <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                    <CheckSquare
+                      className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Square className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
                   )}
@@ -178,4 +176,3 @@ export function CommunityHub({
     </section>
   );
 }
-

@@ -68,4 +68,3 @@ export function SimulatorControls({ t, mode, onChangeMode }: SimulatorControlsPr
     </div>
   );
 }
-

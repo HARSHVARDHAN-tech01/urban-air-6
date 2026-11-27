@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { config } from '../config.js';
+import { logger } from '../utils/logger.js';
 
 export class HttpError extends Error {
   status: number;
@@ -43,12 +44,9 @@ export function errorHandler(
   }
 
   const message = err instanceof Error ? err.message : 'Unexpected server error';
-  if (config.nodeEnv !== 'test') {
-    console.error('[AirWise Server Error]', err);
-  }
+  logger.error('unhandled_error', { status: 500, code: 'INTERNAL_ERROR' });
   res.status(500).json({
     error: config.nodeEnv === 'production' ? 'Internal server error' : message,
     code: 'INTERNAL_ERROR',
   });
 }
-

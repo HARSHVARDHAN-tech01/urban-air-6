@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { config } from '../config.js';
-import { getGeminiStatus, verifyConfiguredModel } from '../services/gemini.js';
+import { getGeminiStatus, verifyConfiguredModel } from '../services/planService.js';
 
 export const healthRouter = Router();
 
