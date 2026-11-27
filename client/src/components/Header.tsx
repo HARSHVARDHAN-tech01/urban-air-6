@@ -1,0 +1,110 @@
+import type { Locale, TranslationBundle } from '@airwise/shared';
+import { Moon, RotateCcw, Sun, Wind } from 'lucide-react';
+import type { ColorSchemePreference } from '../lib/theme.js';
+
+interface HeaderProps {
+  t: TranslationBundle;
+  locale: Locale;
+  onLocaleChange: (locale: Locale) => void;
+  effectiveTheme: 'light' | 'dark';
+  themePref: ColorSchemePreference;
+  onToggleTheme: () => void;
+  hasSavedData: boolean;
+  onResetSaved: () => void;
+}
+
+export function Header({
+  t,
+  locale,
+  onLocaleChange,
+  effectiveTheme,
+  themePref,
+  onToggleTheme,
+  hasSavedData,
+  onResetSaved,
+}: HeaderProps) {
+  const isDark = effectiveTheme === 'dark';
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
+      <a href="#main-content" className="skip-link visually-hidden">
+        {t.skipToContent}
+      </a>
+
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] shadow-sm"
+            aria-hidden="true"
+          >
+            <Wind className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-lg font-extrabold tracking-tight leading-tight">{t.appName}</p>
+            <p className="text-xs text-muted">{t.tagline}</p>
+          </div>
+        </div>
+
+        <nav aria-label="Workspace controls" className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={t.languageLabel}
+            className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={locale === 'en'}
+              onClick={() => onLocaleChange('en')}
+              className={`min-h-[38px] rounded-md px-3 text-xs font-bold transition-colors ${
+                locale === 'en'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              aria-pressed={locale === 'hi'}
+              onClick={() => onLocaleChange('hi')}
+              className={`min-h-[38px] rounded-md px-3 text-xs font-bold transition-colors ${
+                locale === 'hi'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={t.themeToggleAria}
+            aria-pressed={isDark}
+            className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 text-xs"
+          >
+            {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            <span>{isDark ? t.lightMode : t.darkMode}</span>
+            {themePref === 'system' && (
+              <span className="text-[10px] opacity-75">({t.systemMode})</span>
+            )}
+          </button>
+
+          {hasSavedData && (
+            <button
+              type="button"
+              onClick={onResetSaved}
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 text-xs"
+              title={t.clearSavedData}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t.clearSavedData}</span>
+            </button>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
