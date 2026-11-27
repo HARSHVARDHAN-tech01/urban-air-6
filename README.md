@@ -22,7 +22,7 @@ flowchart TD
 ## Tech Stack
 
 - **Frontend (`/client`)**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide icons
-- **Backend (`/server`)**: Node.js, Express, TypeScript, `helmet`, `cors`, `express-rate-limit`
+- **Backend (`/server`)**: Node.js, Express, TypeScript, `helmet`, `compression`, `cors`, `express-rate-limit`, bounded in-memory TTL caching (`TtlCache`)
 - **Shared (`/shared`)**: Shared TypeScript interfaces, Zod schemas, US EPA AQI breakpoints, deterministic Before-vs-After impact formulas, English/Hindi translations, and demo scenarios
 - **GenAI**: Google Gemini API via official `@google/genai` SDK (`gemini-3.8-flash` Interactions API; note: `gemini-3.8-flash` replaces legacy/deprecated `gemini-2.5-flash` and can be overridden via `GEMINI_MODEL`)
 - **Live Telemetry**: Open-Meteo Air Quality API (`us_aqi`, `european_aqi`, `pm2_5`, `pm10`, `nitrogen_dioxide`, `ozone`, 24h hourly curve) + Open-Meteo Forecast Weather API (`temperature_2m`, `relative_humidity_2m`, `wind_speed_10m`) + Open-Meteo Geocoding API (free, no API key required)
@@ -54,7 +54,9 @@ flowchart TD
 │   │   ├── middleware/      # Rate limiters & Zod/HTTP error handler
 │   │   ├── routes/          # /health, /api/locations, /api/air-quality, /api/plan, /api/chat
 │   │   └── services/        # openMeteo.ts, prompts.ts, gemini.ts, fallbackPlan.ts
-│   └── tests/               # Vitest unit & route tests (AQI, impact math, JSON validation)
+│   └── tests/               # Vitest unit & route tests (AQI, impact math, caching, CORS, JSON validation)
+├── client/tests/            # React Testing Library + axe-core WCAG 2.1 AA UI tests
+├── .github/workflows/ci.yml # CI pipeline (build, typecheck, server + client tests)
 ├── shared/                  # Shared TS types, Zod schemas, AQI scale, impact engine, i18n, scenarios
 ├── Dockerfile               # Multi-stage Cloud Run production container
 ├── .env.example             # Environment variable template

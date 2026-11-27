@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { collectPlanTips } from './impact.js';
 import type { ActionTip, GeminiPlanPayload } from './types.js';
 
 export const LocaleSchema = z.enum(['en', 'hi']);
@@ -309,10 +308,21 @@ const COST_RANK: Record<ActionTip['cost_level'], number> = {
 };
 
 /**
- * Strips stray markdown control characters or HTML brackets so text renders safely.
+ * Strips HTML brackets and unsafe ASCII control characters so untrusted
+ * LLM or user text renders safely across all surfaces.
  */
+export function sanitizePlainText(value: string, preserveNewlines = false): string {
+  const withoutControls = preserveNewlines
+    ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    : value.replace(/[\u0000-\u001F\u007F]/g, ' ');
+  const withoutBrackets = withoutControls.replace(/[<>]/g, '');
+  return preserveNewlines
+    ? withoutBrackets.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+    : withoutBrackets.replace(/\s+/g, ' ').trim();
+}
+
 function sanitizeText(value: string): string {
-  return value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  return sanitizePlainText(value, false);
 }
 
 /**
@@ -429,9 +439,6 @@ export function parseAndValidatePlanJson(rawText: string): GeminiPlanPayload {
     'sustain',
   );
   sanitized.community_actions = dedupeSection(sanitized.community_actions, 'community');
-
-  // Touch collectPlanTips to verify list shape
-  void collectPlanTips;
 
   return sanitized;
 }

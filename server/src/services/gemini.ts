@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import {
   GEMINI_PLAN_JSON_SCHEMA,
   parseAndValidatePlanJson,
+  sanitizePlainText,
   type AirQualityData,
   type AirWisePlan,
   type ChatMessage,
@@ -9,6 +10,7 @@ import {
   type UserProfile,
 } from '@airwise/shared';
 import { config } from '../config.js';
+import { TtlCache } from '../utils/ttlCache.js';
 import { buildFallbackChatReply, buildFallbackPlan } from './fallbackPlan.js';
 import {
   buildChatSystemPrompt,
@@ -17,6 +19,12 @@ import {
 } from './prompts.js';
 
 let cachedClient: GoogleGenAI | null = null;
+const planCache = new TtlCache<string, AirWisePlan>(5 * 60 * 1000, 100);
+
+export function clearGeminiCaches(): void {
+  planCache.clear();
+  cachedClient = null;
+}
 
 function getGenAIClient(): GoogleGenAI | null {
   if (!config.geminiApiKey) return null;
@@ -24,6 +32,17 @@ function getGenAIClient(): GoogleGenAI | null {
     cachedClient = new GoogleGenAI({ apiKey: config.geminiApiKey });
   }
   return cachedClient;
+}
+
+function buildPlanCacheKey(airQuality: AirQualityData, profile: UserProfile): string {
+  return JSON.stringify({
+    lat: airQuality.location.latitude.toFixed(2),
+    lon: airQuality.location.longitude.toFixed(2),
+    aqi: airQuality.current.usAqi,
+    pm25: airQuality.current.pm25,
+    isLive: airQuality.isLive,
+    profile,
+  });
 }
 
 /**
@@ -44,6 +63,12 @@ export async function generatePersonalizedPlan(
         ? 'GEMINI_API_KEY सेट न होने के कारण स्थानीय स्मार्ट फ़ॉलबैक योजना दिखाई जा रही है।'
         : 'Showing smart offline fallback plan because GEMINI_API_KEY is not configured on the server.',
     );
+  }
+
+  const cacheKey = buildPlanCacheKey(airQuality, profile);
+  const cachedPlan = planCache.get(cacheKey);
+  if (cachedPlan) {
+    return cachedPlan;
   }
 
   const systemInstruction = buildPlanSystemPrompt(profile.locale);
@@ -77,7 +102,7 @@ export async function generatePersonalizedPlan(
 
       const validated = parseAndValidatePlanJson(rawText);
 
-      return {
+      const planResult: AirWisePlan = {
         ...validated,
         generatedAt: new Date().toISOString(),
         locale: profile.locale,
@@ -85,6 +110,8 @@ export async function generatePersonalizedPlan(
         model: config.geminiModel,
         notice: null,
       };
+      planCache.set(cacheKey, planResult);
+      return planResult;
     } catch (err) {
       lastError = err;
       if (config.nodeEnv !== 'test') {
@@ -153,7 +180,7 @@ export async function generateGroundedChatReply(params: {
       });
       if (interaction.output_text) {
         return {
-          reply: interaction.output_text.trim(),
+          reply: sanitizePlainText(interaction.output_text, true),
           interactionId: interaction.id,
           source: 'gemini',
           disclaimer,
@@ -166,12 +193,13 @@ export async function generateGroundedChatReply(params: {
 
   const recentHistory = history
     .slice(-8)
-    .map((m) => `${m.role === 'user' ? 'User' : 'AirWise'}: ${m.content}`)
+    .map((m) => `${m.role === 'user' ? 'User' : 'AirWise'}: ${sanitizePlainText(m.content, true)}`)
     .join('\n');
 
+  const cleanMessage = sanitizePlainText(message, true);
   const combinedInput = recentHistory
-    ? `Recent conversation:\n${recentHistory}\n\nNew user question: ${message}`
-    : message;
+    ? `Recent conversation:\n${recentHistory}\n\nNew user question: ${cleanMessage}`
+    : cleanMessage;
 
   try {
     const interaction = await client.interactions.create({
@@ -184,7 +212,7 @@ export async function generateGroundedChatReply(params: {
       throw new Error('Empty chat response from Gemini');
     }
     return {
-      reply: interaction.output_text.trim(),
+      reply: sanitizePlainText(interaction.output_text, true),
       interactionId: interaction.id,
       source: 'gemini',
       disclaimer,

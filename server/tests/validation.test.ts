@@ -19,6 +19,7 @@ async function invokeApp(
   method: 'GET' | 'POST',
   url: string,
   body?: unknown,
+  extraHeaders: Record<string, string> = {},
 ): Promise<{ status: number; json: unknown; text: string }> {
   const payload = body !== undefined ? Buffer.from(JSON.stringify(body), 'utf8') : null;
   const reqStream = new Readable({
@@ -33,12 +34,15 @@ async function invokeApp(
 
   reqStream.method = method;
   reqStream.url = url;
-  reqStream.headers = payload
-    ? {
-        'content-type': 'application/json',
-        'content-length': String(payload.length),
-      }
-    : {};
+  reqStream.headers = {
+    ...(payload
+      ? {
+          'content-type': 'application/json',
+          'content-length': String(payload.length),
+        }
+      : {}),
+    ...extraHeaders,
+  };
   reqStream.socket = fakeSocket;
 
   const res = new http.ServerResponse(reqStream);
@@ -282,5 +286,38 @@ describe('Express API routes and input validation', () => {
     });
     expect(validPlanRes.status).toBe(200);
     expect(() => GeminiPlanOutputSchema.parse(validPlanRes.json)).not.toThrow();
+
+    // Verify /api/chat validation & fallback
+    const emptyChatRes = await invokeApp(app, 'POST', '/api/chat', {
+      message: '   ',
+      locale: 'en',
+      profile: scenario.profile,
+      airQuality: scenario.fallbackAirQuality,
+      history: [],
+    });
+    expect(emptyChatRes.status).toBe(400);
+
+    const validChatRes = await invokeApp(app, 'POST', '/api/chat', {
+      message: 'Should I take the bus today?',
+      locale: 'en',
+      profile: scenario.profile,
+      airQuality: scenario.fallbackAirQuality,
+      history: [],
+    });
+    expect(validChatRes.status).toBe(200);
+    expect((validChatRes.json as { reply: string }).reply.length).toBeGreaterThan(20);
+
+    // Verify same-origin Cloud Run header passes while untrusted cross-origin is blocked (403)
+    const sameOriginRes = await invokeApp(app, 'GET', '/health', undefined, {
+      host: 'airwise.a.run.app',
+      origin: 'https://airwise.a.run.app',
+    });
+    expect(sameOriginRes.status).toBe(200);
+
+    const blockedOriginRes = await invokeApp(app, 'GET', '/health', undefined, {
+      host: 'airwise.a.run.app',
+      origin: 'https://evil-attacker.example',
+    });
+    expect(blockedOriginRes.status).toBe(403);
   });
 });

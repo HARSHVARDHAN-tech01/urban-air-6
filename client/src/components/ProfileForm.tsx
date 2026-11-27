@@ -192,6 +192,7 @@ export function ProfileForm({
                 max={40}
                 step={1}
                 value={profile.commuteDistanceKm}
+                aria-valuetext={`${profile.commuteDistanceKm} kilometers`}
                 onChange={(e) =>
                   onChange({ ...profile, commuteDistanceKm: Number(e.target.value) })
                 }

@@ -37,15 +37,17 @@ export function LocationSearch({
       return;
     }
 
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setIsSearching(true);
       setSearchError(null);
       try {
-        const hits = await searchCities(trimmed);
+        const hits = await searchCities(trimmed, controller.signal);
         setResults(hits);
         setIsOpen(hits.length > 0);
         setActiveIndex(-1);
       } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
         setSearchError(err instanceof Error ? err.message : 'City lookup failed');
         setResults([]);
         setIsOpen(false);
@@ -54,7 +56,10 @@ export function LocationSearch({
       }
     }, 280);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
 
   useEffect(() => {
@@ -145,11 +150,12 @@ export function LocationSearch({
                 autoCorrect="off"
                 spellCheck={false}
                 role="combobox"
+                aria-haspopup="listbox"
                 aria-autocomplete="list"
                 aria-expanded={isOpen}
-                aria-controls={listboxId}
+                aria-controls={isOpen && results.length > 0 ? listboxId : undefined}
                 aria-activedescendant={
-                  activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
+                  isOpen && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
                 }
                 className="min-h-[48px] w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] pl-10 pr-4 text-base text-[var(--text-primary)] placeholder:text-muted"
               />

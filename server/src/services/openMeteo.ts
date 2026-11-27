@@ -6,11 +6,22 @@ import {
   type HourlyPoint,
   type LocationResult,
 } from '@airwise/shared';
+import { TtlCache } from '../utils/ttlCache.js';
 
 const OPEN_METEO_GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const OPEN_METEO_AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const OPEN_METEO_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
 const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
+
+const geocodeCache = new TtlCache<string, LocationResult[]>(60 * 60 * 1000, 200);
+const reverseCache = new TtlCache<string, LocationResult>(24 * 60 * 60 * 1000, 200);
+const airQualityCache = new TtlCache<string, AirQualityData>(10 * 60 * 1000, 150);
+
+export function clearOpenMeteoCache(): void {
+  geocodeCache.clear();
+  reverseCache.clear();
+  airQualityCache.clear();
+}
 
 interface GeocodingApiResponse {
   results?: Array<{
@@ -83,6 +94,10 @@ async function fetchJson<T>(url: string, headers: Record<string, string> = {}): 
  * Queries Open-Meteo Geocoding API for autocomplete city results.
  */
 export async function searchLocations(query: string): Promise<LocationResult[]> {
+  const cacheKey = query.trim().toLowerCase();
+  const cached = geocodeCache.get(cacheKey);
+  if (cached) return cached;
+
   const url = new URL(OPEN_METEO_GEOCODING_URL);
   url.searchParams.set('name', query);
   url.searchParams.set('count', '6');
@@ -90,18 +105,21 @@ export async function searchLocations(query: string): Promise<LocationResult[]> 
   url.searchParams.set('format', 'json');
 
   const data = await fetchJson<GeocodingApiResponse>(url.toString());
-  if (!data.results?.length) return [];
+  const mapped = !data.results?.length
+    ? []
+    : data.results.map((item) => ({
+        id: item.id,
+        name: item.name,
+        admin1: item.admin1,
+        country: item.country || item.country_code || 'Unknown',
+        countryCode: item.country_code,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        timezone: item.timezone,
+      }));
 
-  return data.results.map((item) => ({
-    id: item.id,
-    name: item.name,
-    admin1: item.admin1,
-    country: item.country || item.country_code || 'Unknown',
-    countryCode: item.country_code,
-    latitude: item.latitude,
-    longitude: item.longitude,
-    timezone: item.timezone,
-  }));
+  geocodeCache.set(cacheKey, mapped);
+  return mapped;
 }
 
 /**
@@ -109,6 +127,10 @@ export async function searchLocations(query: string): Promise<LocationResult[]> 
  * falling back safely to coordinate text if reverse lookup is unavailable.
  */
 export async function reverseGeocode(lat: number, lon: number): Promise<LocationResult> {
+  const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const cached = reverseCache.get(cacheKey);
+  if (cached) return cached;
+
   const fallback: LocationResult = {
     name: `Location (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
     country: 'GPS Coordinates',
@@ -131,7 +153,7 @@ export async function reverseGeocode(lat: number, lon: number): Promise<Location
 
     const primaryName =
       addr.city || addr.town || addr.village || addr.suburb || addr.county || fallback.name;
-    return {
+    const resolved: LocationResult = {
       name: primaryName,
       admin1: addr.state,
       country: addr.country || 'Unknown',
@@ -139,6 +161,8 @@ export async function reverseGeocode(lat: number, lon: number): Promise<Location
       latitude: lat,
       longitude: lon,
     };
+    reverseCache.set(cacheKey, resolved);
+    return resolved;
   } catch {
     return fallback;
   }
@@ -205,6 +229,23 @@ export async function fetchLiveAirQuality(
   lon: number,
   locationOverride?: Partial<LocationResult>,
 ): Promise<AirQualityData> {
+  const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const cached = airQualityCache.get(cacheKey);
+  if (cached) {
+    return locationOverride?.name
+      ? {
+          ...cached,
+          location: {
+            ...cached.location,
+            name: locationOverride.name,
+            admin1: locationOverride.admin1 ?? cached.location.admin1,
+            country: locationOverride.country ?? cached.location.country,
+            timezone: locationOverride.timezone ?? cached.location.timezone,
+          },
+        }
+      : cached;
+  }
+
   const aqUrl = new URL(OPEN_METEO_AQ_URL);
   aqUrl.searchParams.set('latitude', String(lat));
   aqUrl.searchParams.set('longitude', String(lon));
@@ -262,7 +303,7 @@ export async function fetchLiveAirQuality(
     };
   });
 
-  return {
+  const result: AirQualityData = {
     location: resolvedLocation,
     fetchedAt: new Date().toISOString(),
     isLive: true,
@@ -291,5 +332,8 @@ export async function fetchLiveAirQuality(
     hourly,
     bestOutdoorWindow: computeBestOutdoorWindow(hourly),
   };
+
+  airQualityCache.set(cacheKey, result);
+  return result;
 }
 

@@ -23,9 +23,9 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   return data;
 }
 
-export async function searchCities(query: string): Promise<LocationResult[]> {
+export async function searchCities(query: string, signal?: AbortSignal): Promise<LocationResult[]> {
   const url = `/api/locations/search?q=${encodeURIComponent(query)}`;
-  const data = await requestJson<{ results: LocationResult[] }>(url);
+  const data = await requestJson<{ results: LocationResult[] }>(url, { signal });
   return data.results;
 }
 
@@ -35,14 +35,17 @@ export async function reverseLookupLocation(lat: number, lon: number): Promise<L
   return data.location;
 }
 
-export async function fetchAirQuality(location: {
-  latitude: number;
-  longitude: number;
-  name?: string;
-  admin1?: string;
-  country?: string;
-  timezone?: string;
-}): Promise<AirQualityData> {
+export async function fetchAirQuality(
+  location: {
+    latitude: number;
+    longitude: number;
+    name?: string;
+    admin1?: string;
+    country?: string;
+    timezone?: string;
+  },
+  signal?: AbortSignal,
+): Promise<AirQualityData> {
   const params = new URLSearchParams({
     lat: String(location.latitude),
     lon: String(location.longitude),
@@ -52,16 +55,18 @@ export async function fetchAirQuality(location: {
   if (location.country) params.set('country', location.country);
   if (location.timezone) params.set('timezone', location.timezone);
 
-  return requestJson<AirQualityData>(`/api/air-quality?${params.toString()}`);
+  return requestJson<AirQualityData>(`/api/air-quality?${params.toString()}`, { signal });
 }
 
 export async function generatePlan(
   profile: UserProfile,
   airQuality: AirQualityData,
+  signal?: AbortSignal,
 ): Promise<AirWisePlan> {
   return requestJson<AirWisePlan>('/api/plan', {
     method: 'POST',
     body: JSON.stringify({ profile, airQuality }),
+    signal,
   });
 }
 

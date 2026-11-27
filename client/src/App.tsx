@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEMO_SCENARIOS,
   calculateImpactMetrics,
@@ -68,6 +68,7 @@ export function App() {
   const [isSendingChat, setIsSendingChat] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
+  const activeFetchRef = useRef<AbortController | null>(null);
 
   // Dark mode state synced with OS preference & cross-tab storage
   const [themePref, setThemePref] = useState<ColorSchemePreference>(() =>
@@ -132,16 +133,21 @@ export function App() {
     return tips.slice(0, 3).map((tip) => tip.id);
   }
 
-  async function runPlanGeneration(targetAq: AirQualityData, targetProfile: UserProfile) {
+  async function runPlanGeneration(
+    targetAq: AirQualityData,
+    targetProfile: UserProfile,
+    signal?: AbortSignal,
+  ) {
     setIsGeneratingPlan(true);
     setErrorMsg(null);
     try {
-      const nextPlan = await generatePlan(targetProfile, targetAq);
+      const nextPlan = await generatePlan(targetProfile, targetAq, signal);
       setPlan(nextPlan);
       setAdoptedTipIds(autoSelectStarterTips(nextPlan));
       setLastInteractionId(undefined);
       setStatusAnnouncement(`Generated personalized plan for ${targetAq.location.name}`);
     } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       setErrorMsg(err instanceof Error ? err.message : 'Unable to generate personalized plan.');
     } finally {
       setIsGeneratingPlan(false);
@@ -153,14 +159,22 @@ export function App() {
     targetProfile: UserProfile,
     offlineFallback?: AirQualityData,
   ) {
+    activeFetchRef.current?.abort();
+    const controller = new AbortController();
+    activeFetchRef.current = controller;
+
     setIsLoadingAq(true);
     setErrorMsg(null);
     let resolvedAq: AirQualityData | null = null;
     try {
-      resolvedAq = await fetchAirQuality(loc);
+      resolvedAq = await fetchAirQuality(loc, controller.signal);
       setAirQuality(resolvedAq);
       setStatusAnnouncement(`Loaded live air quality for ${resolvedAq.location.name}`);
     } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setIsLoadingAq(false);
+        return;
+      }
       if (offlineFallback) {
         resolvedAq = offlineFallback;
         setAirQuality(offlineFallback);
@@ -175,8 +189,8 @@ export function App() {
       setIsLoadingAq(false);
     }
 
-    if (resolvedAq) {
-      await runPlanGeneration(resolvedAq, targetProfile);
+    if (resolvedAq && !controller.signal.aborted) {
+      await runPlanGeneration(resolvedAq, targetProfile, controller.signal);
     }
   }
 

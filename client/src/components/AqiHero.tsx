@@ -300,7 +300,7 @@ export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: Aq
               <div
                 className="flex h-14 items-end gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/40 p-2"
                 role="img"
-                aria-label="Hourly PM2.5 forecast bars"
+                aria-label={`Hourly PM2.5 forecast across ${Math.min(24, hourly.length)} hours, peaking near ${Math.round(maxHourlyPm)} µg/m³`}
               >
                 {hourly.slice(0, 24).map((pt) => {
                   const val = pt.pm25 ?? 0;
