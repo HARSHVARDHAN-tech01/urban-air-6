@@ -236,13 +236,21 @@ describe('AirWise React UI & Accessibility', () => {
   it('renders live dashboard, toggles language and dark mode, updates impact score, and passes axe WCAG checks', async () => {
     const { container } = render(<App />);
 
-    // Wait for initial plan & Impact Explainer to appear
-    await waitFor(() => {
-      expect(screen.getByText('Your Personalized Action Plan')).toBeTruthy();
-      expect(screen.getByText('Impact Explainer: Your Choices in Numbers')).toBeTruthy();
-    });
+    // Wait for lazy-loaded Plan + Impact sections to render
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Your Personalized Action Plan' })).toBeTruthy();
+        expect(
+          screen.getByRole('heading', { name: 'Impact Explainer: Your Choices in Numbers' }),
+        ).toBeTruthy();
+        expect(
+          screen.getByRole('heading', { name: '24-Hour Exposure & Ventilation Schedule' }),
+        ).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
-    // Verify zero WCAG 2.1 structural/ARIA/label/heading-order violations via axe-core
+    // Verify zero WCAG structural/ARIA/label/heading-order violations via axe-core
     const axeResults = await axe.run(container, {
       rules: {
         // jsdom does not perform layout painting / CSS variable color resolution
@@ -254,7 +262,7 @@ describe('AirWise React UI & Accessibility', () => {
     // Toggle an adopted action and verify count updates
     const adoptButtons = screen.getAllByRole('button', { name: /I'll do this today/i });
     expect(adoptButtons.length).toBeGreaterThan(0);
-    fireEvent.click(adoptButtons[0]);
+    fireEvent.click(adoptButtons[0]!);
     expect(screen.getByText(/4 \/ 10 actions adopted/i)).toBeTruthy();
 
     // Toggle dark mode and verify <meta name="color-scheme"> updates
@@ -266,9 +274,24 @@ describe('AirWise React UI & Accessibility', () => {
     // Toggle Hindi language and verify UI switches cleanly
     const hiBtn = screen.getByRole('button', { name: 'हिन्दी' });
     fireEvent.click(hiBtn);
-    await waitFor(() => {
-      expect(screen.getByText('सर्दियों के स्मॉग में सुरक्षित सांस लें')).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('सर्दियों के स्मॉग में सुरक्षित सांस लें')).toBeTruthy();
+        expect(document.documentElement.dir).toBe('ltr');
+      },
+      { timeout: 5000 },
+    );
+
+    // Toggle Arabic language and verify RTL layout switching
+    const arBtn = screen.getByRole('button', { name: 'العربية' });
+    fireEvent.click(arBtn);
+    await waitFor(
+      () => {
+        expect(document.documentElement.lang).toBe('ar');
+        expect(document.documentElement.dir).toBe('rtl');
+      },
+      { timeout: 5000 },
+    );
   });
 });
 

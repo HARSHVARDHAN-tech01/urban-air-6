@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ActionTip, GeminiPlanPayload } from './types.js';
 
-export const LocaleSchema = z.enum(['en', 'hi']);
+export const LocaleSchema = z.enum(['en', 'hi', 'es', 'ar']);
 
 export const HouseholdTypeSchema = z.enum([
   'family_with_kids',
@@ -67,6 +67,8 @@ export const AirQualityDataSchema = z.object({
   location: LocationResultSchema,
   fetchedAt: z.string().min(1),
   isLive: z.boolean(),
+  isSimulated: z.boolean().optional(),
+  simulationKind: z.enum(['severe_smog', 'clear_day']).optional(),
   sourceNote: z.string().min(1).max(300),
   current: z.object({
     usAqi: z.number().min(0).max(1000).nullable(),
@@ -85,6 +87,8 @@ export const AirQualityDataSchema = z.object({
         time: z.string(),
         pm25: z.number().nullable(),
         usAqi: z.number().nullable(),
+        temperatureC: z.number().nullable().optional(),
+        windSpeedKmh: z.number().nullable().optional(),
       }),
     )
     .max(48)

@@ -1,4 +1,4 @@
-export type Locale = 'en' | 'hi';
+export type Locale = 'en' | 'hi' | 'es' | 'ar';
 
 export type HouseholdType =
   | 'family_with_kids'
@@ -62,6 +62,8 @@ export interface HourlyPoint {
   time: string;
   pm25: number | null;
   usAqi: number | null;
+  temperatureC?: number | null;
+  windSpeedKmh?: number | null;
 }
 
 export interface BestOutdoorWindow {
@@ -76,6 +78,8 @@ export interface AirQualityData {
   location: LocationResult;
   fetchedAt: string;
   isLive: boolean;
+  isSimulated?: boolean;
+  simulationKind?: 'severe_smog' | 'clear_day';
   sourceNote: string;
   current: AirQualityCurrent;
   hourly: HourlyPoint[];

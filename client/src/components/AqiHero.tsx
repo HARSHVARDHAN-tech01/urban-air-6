@@ -13,7 +13,6 @@ interface AqiHeroProps {
   locale: Locale;
   airQuality: AirQualityData | null;
   isLoading: boolean;
-  effectiveTheme: 'light' | 'dark';
 }
 
 function formatMetric(value: number | null | undefined, unit: string): string {
@@ -116,7 +115,7 @@ function AqiGaugeSvg({
   );
 }
 
-export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: AqiHeroProps) {
+export function AqiHero({ t, locale, airQuality, isLoading }: AqiHeroProps) {
   if (isLoading && !airQuality) {
     return (
       <div className="surface-card mt-5 animate-pulse p-6" aria-busy="true">
@@ -135,16 +134,10 @@ export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: Aq
 
   if (!airQuality) return null;
 
-  const { current, location, bestOutdoorWindow, hourly, isLive, sourceNote } = airQuality;
+  const { current, location, bestOutdoorWindow, hourly, isLive, isSimulated, sourceNote } = airQuality;
   const effectiveAqi = resolveEffectiveAqi(current.usAqi, current.pm25);
   const category = getAqiCategory(effectiveAqi, current.pm25);
-  const badgeBg = effectiveTheme === 'dark' ? category.badgeBgDark : category.badgeBgLight;
-  const badgeText = effectiveTheme === 'dark' ? category.textHexDark : category.textHexLight;
-
-  const maxHourlyPm = Math.max(
-    40,
-    ...hourly.map((h) => h.pm25 ?? 0),
-  );
+  const maxHourlyPm = Math.max(40, ...hourly.map((h) => h.pm25 ?? 0));
 
   return (
     <section aria-labelledby="aqi-hero-heading" className="surface-card mt-5 p-5 sm:p-6">
@@ -162,13 +155,15 @@ export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: Aq
 
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-            isLive
-              ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
-              : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+            isSimulated
+              ? 'bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100'
+              : isLive
+                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
           }`}
         >
           <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{isLive ? t.liveBadge : t.fallbackBadge}</span>
+          <span>{isSimulated ? t.simulatedBadge : isLive ? t.liveBadge : t.fallbackBadge}</span>
         </span>
       </div>
 
@@ -183,8 +178,7 @@ export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: Aq
 
           <div className="mt-2 w-full">
             <div
-              style={{ backgroundColor: badgeBg, color: badgeText, borderColor: category.hexColor }}
-              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-extrabold"
+              className={`aqi-badge-${category.band} inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-extrabold`}
             >
               <span aria-hidden="true">{category.symbol}</span>
               <span>
@@ -201,13 +195,9 @@ export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: Aq
               return (
                 <div
                   key={cat.band}
-                  className={`rounded-md border px-1.5 py-1 text-center ${
+                  className={`aqi-legend-${cat.band} rounded-md border border-t-4 px-1.5 py-1 text-center ${
                     active ? 'ring-2 ring-[var(--text-primary)] font-bold' : 'opacity-85'
                   }`}
-                  style={{
-                    borderColor: cat.hexColor,
-                    borderTopWidth: '4px',
-                  }}
                 >
                   <div className="tabular-nums leading-tight">
                     <span aria-hidden="true">{cat.symbol} </span>
@@ -293,33 +283,54 @@ export function AqiHero({ t, locale, airQuality, isLoading, effectiveTheme }: Aq
           )}
 
           {hourly.length > 0 && (
-            <div>
-              <p className="mb-1.5 text-xs font-semibold text-muted">
+            <figure>
+              <figcaption className="mb-1.5 text-xs font-semibold text-muted">
                 24h PM2.5 Trend (µg/m³)
-              </p>
-              <div
-                className="flex h-14 items-end gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/40 p-2"
+              </figcaption>
+              <svg
+                viewBox={`0 0 ${Math.min(24, hourly.length) * 14} 52`}
+                className="h-14 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/40 p-1.5"
                 role="img"
                 aria-label={`Hourly PM2.5 forecast across ${Math.min(24, hourly.length)} hours, peaking near ${Math.round(maxHourlyPm)} µg/m³`}
               >
-                {hourly.slice(0, 24).map((pt) => {
+                <title>24-hour PM2.5 trend</title>
+                {hourly.slice(0, 24).map((pt, idx) => {
                   const val = pt.pm25 ?? 0;
-                  const pct = Math.max(10, Math.round((val / maxHourlyPm) * 100));
+                  const h = Math.max(4, Math.round((val / maxHourlyPm) * 44));
                   const barCat = getAqiCategory(pt.usAqi, pt.pm25);
                   return (
-                    <div
+                    <rect
                       key={pt.time}
-                      title={`${pt.time.slice(11, 16) || pt.time}: ${pt.pm25 ?? '—'} µg/m³`}
-                      className="flex-1 rounded-t-sm transition-all"
-                      style={{
-                        height: `${pct}%`,
-                        backgroundColor: barCat.hexColor,
-                      }}
-                    />
+                      x={idx * 14 + 2}
+                      y={48 - h}
+                      width={10}
+                      height={h}
+                      rx={2}
+                      fill={barCat.hexColor}
+                    >
+                      <title>{`${pt.time.slice(11, 16) || pt.time}: ${pt.pm25 ?? '—'} µg/m³`}</title>
+                    </rect>
                   );
                 })}
-              </div>
-            </div>
+              </svg>
+              <table className="visually-hidden">
+                <caption>24-hour PM2.5 sparkline readings</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">PM2.5 (µg/m³)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hourly.slice(0, 24).map((pt) => (
+                    <tr key={pt.time}>
+                      <th scope="row">{pt.time.slice(11, 16) || pt.time}</th>
+                      <td>{pt.pm25 ?? 'unavailable'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </figure>
           )}
         </div>
       </div>

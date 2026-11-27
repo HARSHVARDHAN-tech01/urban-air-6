@@ -60,6 +60,11 @@ interface WeatherApiResponse {
     relative_humidity_2m?: number | null;
     wind_speed_10m?: number | null;
   };
+  hourly?: {
+    time?: string[];
+    temperature_2m?: Array<number | null>;
+    wind_speed_10m?: Array<number | null>;
+  };
 }
 
 interface NominatimReverseResponse {
@@ -261,12 +266,29 @@ export async function fetchLiveAirQuality(
   weatherUrl.searchParams.set('latitude', String(lat));
   weatherUrl.searchParams.set('longitude', String(lon));
   weatherUrl.searchParams.set('current', 'temperature_2m,relative_humidity_2m,wind_speed_10m');
+  weatherUrl.searchParams.set('hourly', 'temperature_2m,wind_speed_10m');
+  weatherUrl.searchParams.set('forecast_days', '2');
   weatherUrl.searchParams.set('timezone', 'auto');
 
   const [aqRes, weatherRes] = await Promise.all([
     fetchJson<AirQualityApiResponse>(aqUrl.toString()),
     fetchJson<WeatherApiResponse>(weatherUrl.toString()),
   ]);
+
+  const weatherHourlyMap = new Map<string, { temp: number | null; wind: number | null }>();
+  const wTimes = weatherRes.hourly?.time ?? [];
+  const wTemps = weatherRes.hourly?.temperature_2m ?? [];
+  const wWinds = weatherRes.hourly?.wind_speed_10m ?? [];
+  for (let i = 0; i < wTimes.length; i++) {
+    const tKey = wTimes[i];
+    if (!tKey) continue;
+    const tVal = wTemps[i];
+    const wVal = wWinds[i];
+    weatherHourlyMap.set(tKey, {
+      temp: typeof tVal === 'number' ? Math.round(tVal * 10) / 10 : null,
+      wind: typeof wVal === 'number' ? Math.round(wVal * 10) / 10 : null,
+    });
+  }
 
   const resolvedLocation: LocationResult = {
     name: locationOverride?.name || `Location (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
@@ -296,10 +318,13 @@ export async function fetchLiveAirQuality(
     const actualIdx = startIndex + idx;
     const p = hourlyPm25[actualIdx] ?? null;
     const a = resolveEffectiveAqi(hourlyAqi[actualIdx] ?? null, p);
+    const wMatch = weatherHourlyMap.get(time);
     return {
       time,
       pm25: p !== null ? Math.round(p * 10) / 10 : null,
       usAqi: a,
+      temperatureC: wMatch?.temp ?? null,
+      windSpeedKmh: wMatch?.wind ?? null,
     };
   });
 

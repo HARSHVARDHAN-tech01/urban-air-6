@@ -1,4 +1,11 @@
-import type { AirQualityData, AirWisePlan, ChatMessage, Locale, UserProfile } from '@airwise/shared';
+import {
+  SUPPORTED_LOCALES,
+  type AirQualityData,
+  type AirWisePlan,
+  type ChatMessage,
+  type Locale,
+  type UserProfile,
+} from '@airwise/shared';
 
 const STORAGE_KEY = 'airwise-state-v1';
 
@@ -7,8 +14,8 @@ export interface PersistedState {
   airQuality: AirQualityData | null;
   plan: AirWisePlan | null;
   adoptedTipIds: string[];
+  selectedPledges: string[];
   chatMessages: ChatMessage[];
-  lastInteractionId?: string;
   locale: Locale;
 }
 
@@ -34,6 +41,9 @@ export function loadPersistedState(): PersistedState | null {
     if (!parsed || typeof parsed !== 'object' || !parsed.profile) {
       return null;
     }
+    const validLocale = SUPPORTED_LOCALES.includes(parsed.locale as Locale)
+      ? (parsed.locale as Locale)
+      : 'en';
     return {
       profile: {
         ...DEFAULT_PROFILE,
@@ -46,9 +56,11 @@ export function loadPersistedState(): PersistedState | null {
       airQuality: parsed.airQuality ?? null,
       plan: parsed.plan ?? null,
       adoptedTipIds: Array.isArray(parsed.adoptedTipIds) ? parsed.adoptedTipIds : [],
+      selectedPledges: Array.isArray(parsed.selectedPledges)
+        ? parsed.selectedPledges
+        : ['no_waste_burning', 'wet_sweeping'],
       chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages : [],
-      lastInteractionId: parsed.lastInteractionId,
-      locale: parsed.locale === 'hi' ? 'hi' : 'en',
+      locale: validLocale,
     };
   } catch {
     return null;
@@ -70,4 +82,3 @@ export function clearPersistedState(): void {
     // Ignore
   }
 }
-

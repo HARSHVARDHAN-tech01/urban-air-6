@@ -1,230 +1,6 @@
-import type { Locale } from './types.js';
+import type { TranslationBundle } from './types.js';
 
-export interface TranslationBundle {
-  appName: string;
-  tagline: string;
-  skipToContent: string;
-  darkMode: string;
-  lightMode: string;
-  systemMode: string;
-  themeToggleAria: string;
-  languageLabel: string;
-  heroTitle: string;
-  heroSubtitle: string;
-  searchLabel: string;
-  searchPlaceholder: string;
-  searchButton: string;
-  useMyLocation: string;
-  locating: string;
-  demoScenariosHeading: string;
-  liveBadge: string;
-  fallbackBadge: string;
-  bestOutdoorWindowLabel: string;
-  metrics: {
-    usAqi: string;
-    euAqi: string;
-    pm25: string;
-    pm10: string;
-    no2: string;
-    o3: string;
-    temp: string;
-    humidity: string;
-    wind: string;
-  };
-  profileHeading: string;
-  profileSubtitle: string;
-  householdLabel: string;
-  sensitivitiesLabel: string;
-  commuteModeLabel: string;
-  commuteDistanceLabel: string;
-  dwellingLabel: string;
-  ventilationLabel: string;
-  purifierLabel: string;
-  budgetLabel: string;
-  generatePlanBtn: string;
-  generatingPlanBtn: string;
-  householdOptions: Record<string, string>;
-  sensitivityOptions: Record<string, string>;
-  commuteOptions: Record<string, string>;
-  dwellingOptions: Record<string, string>;
-  ventilationOptions: Record<string, string>;
-  budgetOptions: Record<string, string>;
-  planHeading: string;
-  snapshotHeading: string;
-  mostAtRiskLabel: string;
-  keyDriverLabel: string;
-  routineHeading: string;
-  indoorHeading: string;
-  sustainableHeading: string;
-  communityHeading: string;
-  costFilterAll: string;
-  costLabels: Record<string, string>;
-  effortLabels: Record<string, string>;
-  safetyLabels: Record<string, string>;
-  periodLabels: Record<string, string>;
-  whyItMattersLabel: string;
-  estimatedImpactLabel: string;
-  adoptActionLabel: string;
-  adoptedActionLabel: string;
-  impactHeading: string;
-  impactSubtitle: string;
-  impactScoreLabel: string;
-  estimateBadge: string;
-  beforeLabel: string;
-  afterLabel: string;
-  exposureChartTitle: string;
-  emissionsChartTitle: string;
-  assumptionsTitle: string;
-  dataTableSummary: string;
-  chatHeading: string;
-  chatSubtitle: string;
-  chatPlaceholder: string;
-  chatSend: string;
-  chatThinking: string;
-  clearSavedData: string;
-  savedBanner: string;
-  errorDismiss: string;
-  medicalGuardrail: string;
-}
-
-const EN_TRANSLATIONS: TranslationBundle = {
-  appName: 'AirWise',
-  tagline: 'Urban Air Quality & Low-Emission Assistant',
-  skipToContent: 'Skip to main content',
-  darkMode: 'Dark',
-  lightMode: 'Light',
-  systemMode: 'Auto',
-  themeToggleAria: 'Toggle color theme',
-  languageLabel: 'Language',
-  heroTitle: 'Breathe Smarter Through Winter Smog',
-  heroSubtitle:
-    'Live air quality, practical zero-cost indoor hacks, low-emission routines, and transparent personal impact estimates tailored to your household.',
-  searchLabel: 'Search your city or neighborhood',
-  searchPlaceholder: 'e.g. New Delhi, Lucknow, Bengaluru, London…',
-  searchButton: 'Search',
-  useMyLocation: 'Use my location',
-  locating: 'Locating…',
-  demoScenariosHeading: 'Try a sample scenario',
-  liveBadge: 'Live Open-Meteo Feed',
-  fallbackBadge: 'Estimated / Offline Sample',
-  bestOutdoorWindowLabel: 'Best Outdoor Window Today',
-  metrics: {
-    usAqi: 'US AQI',
-    euAqi: 'EU AQI',
-    pm25: 'PM2.5',
-    pm10: 'PM10',
-    no2: 'NO₂',
-    o3: 'O₃',
-    temp: 'Temp',
-    humidity: 'Humidity',
-    wind: 'Wind',
-  },
-  profileHeading: 'Your Household & Commute Profile',
-  profileSubtitle: 'Tailors every timing window, mask check, indoor hack, and impact calculation.',
-  householdLabel: 'Household Type',
-  sensitivitiesLabel: 'Health Sensitivities',
-  commuteModeLabel: 'Primary Commute',
-  commuteDistanceLabel: 'One-way Daily Distance (km)',
-  dwellingLabel: 'Home Type',
-  ventilationLabel: 'Windows & Ventilation',
-  purifierLabel: 'Do you already own a HEPA air purifier?',
-  budgetLabel: 'Budget Level',
-  generatePlanBtn: 'Generate My AirWise Plan',
-  generatingPlanBtn: 'Personalizing your plan…',
-  householdOptions: {
-    family_with_kids: 'Family with Kids',
-    elderly_members: 'Elderly Members',
-    students: 'Students',
-    working_professionals: 'Working Professionals',
-    community_rwa: 'Community / RWA',
-  },
-  sensitivityOptions: {
-    asthma: 'Asthma',
-    allergies: 'Dust / Pollen Allergies',
-    respiratory_heart: 'Heart or Lung Condition',
-    none: 'No Known Sensitivity',
-  },
-  commuteOptions: {
-    walk: 'Walk',
-    bike: 'Bicycle',
-    bus: 'Bus',
-    metro: 'Metro / Rail',
-    car: 'Car',
-    two_wheeler: 'Two-Wheeler',
-  },
-  dwellingOptions: {
-    apartment: 'Apartment / Flat',
-    independent_house: 'Independent House',
-  },
-  ventilationOptions: {
-    well_ventilated: 'Well-Ventilated Windows',
-    cross_breeze: 'Strong Cross-Breeze',
-    drafty_gaps: 'Drafty Window / Door Gaps',
-    sealed_ac: 'Sealed / AC-Controlled',
-  },
-  budgetOptions: {
-    zero_cost: 'Zero-Cost Only',
-    low: 'Low Budget (Under ₹500)',
-    flexible: 'Flexible (Includes Purifier)',
-  },
-  planHeading: 'Your Personalized Action Plan',
-  snapshotHeading: "Today's Air Snapshot",
-  mostAtRiskLabel: 'Most at Risk Today',
-  keyDriverLabel: 'Primary Driver',
-  routineHeading: 'Low-Emission Daily Routine',
-  indoorHeading: 'Indoor Air Quality Hacks',
-  sustainableHeading: 'Sustainable Alternatives',
-  communityHeading: 'Community & RWA Actions',
-  costFilterAll: 'All Costs',
-  costLabels: {
-    free: 'Free (₹0)',
-    under_500_inr: 'Under ₹500',
-    purifier_level: 'Purifier / Gear',
-  },
-  effortLabels: {
-    low: 'Low Effort',
-    medium: 'Medium Effort',
-    high: 'High Effort',
-  },
-  safetyLabels: {
-    safe: 'Safe Outdoors',
-    caution: 'Mild Caution',
-    limit: 'Limit Outdoors',
-    avoid: 'Stay Indoors',
-  },
-  periodLabels: {
-    morning: 'Morning',
-    afternoon: 'Afternoon',
-    evening: 'Evening',
-  },
-  whyItMattersLabel: 'Why it matters',
-  estimatedImpactLabel: 'Estimated impact',
-  adoptActionLabel: "I'll do this today",
-  adoptedActionLabel: 'Adopted today',
-  impactHeading: 'Impact Explainer: Your Choices in Numbers',
-  impactSubtitle:
-    'Toggle actions in your plan above to see how your personal PM2.5 exposure and daily commute emissions change.',
-  impactScoreLabel: 'Your Impact Score',
-  estimateBadge: 'Estimate',
-  beforeLabel: 'Baseline (Before)',
-  afterLabel: 'With Adopted Actions (After)',
-  exposureChartTitle: 'Estimated Daily PM2.5 Inhaled (µg/day)',
-  emissionsChartTitle: 'Estimated Daily Commute & Burning CO₂e (g/day)',
-  assumptionsTitle: 'Assumptions & Calculation Methodology',
-  dataTableSummary: 'View exact comparison table',
-  chatHeading: 'Ask AirWise in Context',
-  chatSubtitle: 'Grounded in your live air quality telemetry and household profile.',
-  chatPlaceholder: 'Ask e.g. "Is it safe for my 6-year-old to play outside at 4 PM?"',
-  chatSend: 'Ask',
-  chatThinking: 'Thinking with live AQI context…',
-  clearSavedData: 'Reset saved data',
-  savedBanner: 'Restored your saved profile and last plan from this device.',
-  errorDismiss: 'Dismiss',
-  medicalGuardrail:
-    'Informational guidance only, not medical advice. Consult a qualified doctor for asthma, chest discomfort, or persistent symptoms.',
-};
-
-const HI_TRANSLATIONS: TranslationBundle = {
+export const HI_TRANSLATIONS: TranslationBundle = {
   appName: 'एयरवाइज़ (AirWise)',
   tagline: 'शहरी वायु गुणवत्ता और कम-उत्सर्जन सहायक',
   skipToContent: 'मुख्य सामग्री पर जाएं',
@@ -235,16 +11,28 @@ const HI_TRANSLATIONS: TranslationBundle = {
   languageLabel: 'भाषा',
   heroTitle: 'सर्दियों के स्मॉग में सुरक्षित सांस लें',
   heroSubtitle:
-    'लाइव AQI डेटा, बिना खर्च के घरेलू उपाय, कम-उत्सर्जन दिनचर्या और आपके परिवार के अनुसार स्पष्ट प्रभाव अनुमान।',
+    'लाइव AQI डेटा, हर घंटे की सुरक्षा सारणी, बिना खर्च घरेलू उपाय, कम-उत्सर्जन दिनचर्या और आपके परिवार के अनुसार स्पष्ट प्रभाव अनुमान।',
   searchLabel: 'अपना शहर या इलाका खोजें',
   searchPlaceholder: 'जैसे: नई दिल्ली, लखनऊ, पुणे, बेंगलुरु…',
   searchButton: 'खोजें',
   useMyLocation: 'मेरा स्थान उपयोग करें',
   locating: 'स्थान खोज रहे हैं…',
   demoScenariosHeading: 'डेमो उदाहरण आज़माएं',
+  simulatorHeading: 'डेमो सिम्युलेटर',
+  simulateSmogBtn: 'गंभीर स्मॉग स्थिति सिम्युलेट करें',
+  simulateClearBtn: 'साफ दिन सिम्युलेट करें',
+  restoreLiveBtn: 'लाइव डेटा वापस लाएं',
+  simulatedBadge: 'सिम्युलेटेड डेटा',
   liveBadge: 'लाइव Open-Meteo डेटा',
   fallbackBadge: 'अनुमानित / ऑफ़लाइन उदाहरण',
   bestOutdoorWindowLabel: 'आज बाहर जाने का सबसे सुरक्षित समय',
+  inversionTitle: 'सर्दियों में थर्मल इनवर्जन जोखिम',
+  inversionLevels: {
+    low: 'कम इनवर्जन जोखिम',
+    moderate: 'मध्यम धुंध जमाव',
+    high: 'उच्च स्मॉग ट्रैप',
+    severe: 'गंभीर इनवर्जन लॉक',
+  },
   metrics: {
     usAqi: 'US AQI',
     euAqi: 'EU AQI',
@@ -305,6 +93,8 @@ const HI_TRANSLATIONS: TranslationBundle = {
     flexible: 'लचीला बजट (प्यूरीफायर सहित)',
   },
   planHeading: 'आपकी व्यक्तिगत कार्य योजना',
+  geminiBadge: 'Generated by Gemini',
+  offlineBadge: 'Offline fallback',
   snapshotHeading: 'आज की हवा का हाल',
   mostAtRiskLabel: 'आज किसे अधिक खतरा है',
   keyDriverLabel: 'मुख्य प्रदूषक कारण',
@@ -338,6 +128,35 @@ const HI_TRANSLATIONS: TranslationBundle = {
   estimatedImpactLabel: 'अनुमानित प्रभाव',
   adoptActionLabel: 'मैं आज यह करूंगा',
   adoptedActionLabel: 'आज अपनाया गया',
+  hourlyTitle: '24 घंटे की सुरक्षा और वेंटिलेशन सारणी',
+  hourlySubtitle: 'PM2.5 पूर्वानुमान, हवा की गति और इनवर्जन के आधार पर प्रति घंटा मार्गदर्शन।',
+  hourlyRecommendations: {
+    safe: 'बाहर सुरक्षित',
+    caution: 'हल्की सावधानी',
+    mask: 'N95 पहनें',
+    indoor: 'अंदर रहें',
+  },
+  ventilationActions: {
+    open_15m: '15 मिनट खोलें',
+    brief_only: 'संक्षिप्त (<10m)',
+    keep_sealed: 'बंद रखें',
+  },
+  indoorCenterTitle: 'इनडोर एयर सेंटर और CADR कैलकुलेटर',
+  indoorCenterSubtitle: 'कमरे के अनुसार सही एयर प्यूरीफायर क्षमता और DIY Corsi-Rosenthal लागत जानें।',
+  cadrCalcTitle: 'कमरा CADR और सफ़ाई समय कैलकुलेटर',
+  cadrLengthLabel: 'लंबाई (फीट)',
+  cadrWidthLabel: 'चौड़ाई (फीट)',
+  cadrHeightLabel: 'छत ऊंचाई (फीट)',
+  cadrAchLabel: 'लक्षित एयर एक्सचेंज / घंटा',
+  cadrRequiredLabel: 'आवश्यक CADR',
+  cadrClearanceLabel: '90% सफाई में अनुमानित समय',
+  corsiTitle: 'DIY Corsi-Rosenthal बॉक्स सामग्री',
+  commuteCompareTitle: 'यात्रा साधनों की श्वसन जोखिम व CO₂ तुलना',
+  commuteCompareSubtitle: 'आपकी कुल दैनिक दूरी के लिए मेहनत-आधारित PM2.5 खुराक और CO₂e अनुमान।',
+  communityHubTitle: 'कम्युनिटी हब और पड़ोस संकल्प',
+  communityHubSubtitle: 'परिवारों, RWA और स्कूलों द्वारा बचाई गई CO₂e व PM2.5 की गणना।',
+  householdsCountLabel: 'भागीदार परिवार',
+  rwaChecklistTitle: 'RWA और स्कूल स्वच्छ-वायु चेकलिस्ट',
   impactHeading: 'प्रभाव व्याख्याकार: आपके कदमों का असर',
   impactSubtitle:
     'ऊपर अपनी योजना के उपाय चुनें और देखें कि आपके दैनिक PM2.5 जोखिम व उत्सर्जन में कितनी कमी आती है।',
@@ -360,13 +179,4 @@ const HI_TRANSLATIONS: TranslationBundle = {
   medicalGuardrail:
     'यह केवल जानकारीपूर्ण मार्गदर्शन है, चिकित्सीय सलाह नहीं। अस्थमा, सीने में तकलीफ या लगातार लक्षणों के लिए डॉक्टर से मिलें।',
 };
-
-const TRANSLATIONS: Record<Locale, TranslationBundle> = {
-  en: EN_TRANSLATIONS,
-  hi: HI_TRANSLATIONS,
-};
-
-export function getTranslations(locale: Locale): TranslationBundle {
-  return TRANSLATIONS[locale] ?? EN_TRANSLATIONS;
-}
 

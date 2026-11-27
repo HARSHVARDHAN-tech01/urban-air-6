@@ -87,12 +87,22 @@ function ComparisonBarPair({
               {beforeValue} {unit}
             </span>
           </div>
-          <div className="h-3.5 w-full overflow-hidden rounded-full bg-[var(--border-color)]/40">
-            <div
-              className="h-full rounded-full bg-slate-500 transition-all duration-300"
-              style={{ width: `${beforePct}%` }}
+          <svg
+            viewBox="0 0 300 12"
+            className="h-3.5 w-full rounded-full bg-[var(--border-color)]/40"
+            role="img"
+            aria-label={`${beforeLabel}: ${beforeValue} ${unit}`}
+          >
+            <title>{`${beforeLabel}: ${beforeValue} ${unit}`}</title>
+            <rect
+              x="0"
+              y="0"
+              width={Math.max(4, Math.round((beforePct / 100) * 300))}
+              height="12"
+              rx="6"
+              fill="#64748b"
             />
-          </div>
+          </svg>
         </div>
 
         <div>
@@ -102,12 +112,22 @@ function ComparisonBarPair({
               {afterValue} {unit}
             </span>
           </div>
-          <div className="h-3.5 w-full overflow-hidden rounded-full bg-[var(--border-color)]/40">
-            <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-              style={{ width: `${afterPct}%` }}
+          <svg
+            viewBox="0 0 300 12"
+            className="h-3.5 w-full rounded-full bg-[var(--border-color)]/40"
+            role="img"
+            aria-label={`${afterLabel}: ${afterValue} ${unit}`}
+          >
+            <title>{`${afterLabel}: ${afterValue} ${unit}`}</title>
+            <rect
+              x="0"
+              y="0"
+              width={Math.max(4, Math.round((afterPct / 100) * 300))}
+              height="12"
+              rx="6"
+              fill="var(--accent)"
             />
-          </div>
+          </svg>
         </div>
       </div>
     </div>

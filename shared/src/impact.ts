@@ -219,6 +219,20 @@ export function calculateImpactMetrics(
         'सही फिटिंग वाले N95/FFP2 मास्क से ~75% बचाव और Corsi-Rosenthal/HEPA से घर के अंदर ~48% PM2.5 कमी अनुमानित है।',
         'यात्रा उत्सर्जन औसत: पेट्रोल कार 170g CO₂e/किमी, दोपहिया 65g/किमी, बस 38g/किमी, मेट्रो 24g/किमी, पैदल/साइकिल 0g/किमी।',
       ],
+      es: [
+        `Todas las cifras son estimaciones basadas en PM2.5 actual (${Math.round(outdoorPm25)} µg/m³) y un trayecto diario ida/vuelta de ${roundTripKm} km.`,
+        'La inhalación asume ~21 h en interiores (0.45 m³/h) y ~3 h en exteriores/traslado (0.95–1.15 m³/h).',
+        'La línea base interior aplica factores de infiltración (0.45 sellado con AC a 0.80 con rendijas) y 45% menos con purificador activo.',
+        'Las mascarillas N95/FFP2 ajustadas se modelan con 75% de filtración real; Corsi-Rosenthal/HEPA con 48% de reducción interior.',
+        'Promedios de emisión urbana: coche 170 g CO₂e/km, moto 65 g/km, bus 38 g/km, metro 24 g/km, pie/bici 0 g/km.',
+      ],
+      ar: [
+        `جميع الأرقام تقديرات مبنية على تركيز PM2.5 الحالي (${Math.round(outdoorPm25)} µg/m³) ورحلة يومية ذهاباً وإياباً بطول ${roundTripKm} كم.`,
+        'يفترض الاستنشاق ~21 ساعة في الداخل (0.45 م³/ساعة) و~3 ساعات في الخارج/التنقل (0.95–1.15 م³/ساعة).',
+        'يطبق الأساس الداخلي معاملات تسرب التهوية (0.45 للمغلق إلى 0.80 للفجوات) وخفض 45% عند تشغيل منقي هواء.',
+        'تُقدّر كفاءة كمامة N95/FFP2 المحكمة بنحو 75%، وفلتر Corsi-Rosenthal/HEPA بخفض 48% من PM2.5 الداخلي.',
+        'متوسطات الانبعاثات: سيارة بنزين 170 غ CO₂e/كم، دراجة نارية 65 غ/كم، حافلة 38 غ/كم، مترو 24 غ/كم، مشي/دراجة 0 غ/كم.',
+      ],
     },
   };
 }

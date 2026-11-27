@@ -1,321 +1,158 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEMO_SCENARIOS,
   calculateImpactMetrics,
   collectPlanTips,
-  getTranslations,
-  type AirQualityData,
-  type AirWisePlan,
-  type ChatMessage,
   type DemoScenario,
   type Locale,
   type LocationResult,
+  type SimulationMode,
   type UserProfile,
 } from '@airwise/shared';
 import { AlertCircle, X } from 'lucide-react';
 import { AqiHero } from './components/AqiHero.js';
-import { ChatSection } from './components/ChatSection.js';
 import { DemoScenarios } from './components/DemoScenarios.js';
+import { EmergencyAdvisory } from './components/EmergencyAdvisory.js';
 import { Header } from './components/Header.js';
-import { ImpactSection } from './components/ImpactSection.js';
 import { LocationSearch } from './components/LocationSearch.js';
-import { PlanSection } from './components/PlanSection.js';
 import { ProfileForm } from './components/ProfileForm.js';
-import {
-  fetchAirQuality,
-  generatePlan,
-  reverseLookupLocation,
-  sendChatMessage,
-} from './lib/api.js';
-import {
-  DEFAULT_PROFILE,
-  clearPersistedState,
-  loadPersistedState,
-  savePersistedState,
-} from './lib/storage.js';
-import {
-  THEME_STORAGE_KEY,
-  applyThemeMeta,
-  getEffectiveTheme,
-  getStoredThemePreference,
-  getSystemDarkPreference,
-  toggleColorScheme,
-  type ColorSchemePreference,
-} from './lib/theme.js';
+import { SimulatorControls } from './components/SimulatorControls.js';
+import { useAirQuality } from './hooks/useAirQuality.js';
+import { useChat } from './hooks/useChat.js';
+import { useLocale } from './hooks/useLocale.js';
+import { usePlan } from './hooks/usePlan.js';
+import { useSimulation } from './hooks/useSimulation.js';
+import { useTheme } from './hooks/useTheme.js';
+import { DEFAULT_PROFILE, clearPersistedState, loadPersistedState, savePersistedState } from './lib/storage.js';
 
+const PlanSection = lazy(() => import('./components/PlanSection.js').then((m) => ({ default: m.PlanSection })));
+const HourlySchedule = lazy(() => import('./components/HourlySchedule.js').then((m) => ({ default: m.HourlySchedule })));
+const IndoorAirCenter = lazy(() => import('./components/IndoorAirCenter.js').then((m) => ({ default: m.IndoorAirCenter })));
+const CommuteComparison = lazy(() => import('./components/CommuteComparison.js').then((m) => ({ default: m.CommuteComparison })));
+const CommunityHub = lazy(() => import('./components/CommunityHub.js').then((m) => ({ default: m.CommunityHub })));
+const ImpactSection = lazy(() => import('./components/ImpactSection.js').then((m) => ({ default: m.ImpactSection })));
+const ChatSection = lazy(() => import('./components/ChatSection.js').then((m) => ({ default: m.ChatSection })));
+
+function SectionFallback() {
+  return <div className="surface-card mt-6 h-36 animate-pulse p-6" aria-busy="true" />;
+}
+
+/** Root AirWise application coordinating location telemetry, profile, plans, tools, and chat. */
 export function App() {
   const saved = useMemo(() => loadPersistedState(), []);
-
-  const [locale, setLocale] = useState<Locale>(saved?.locale ?? 'en');
+  const { locale, setLocale, t } = useLocale(saved?.locale ?? 'en');
+  const { themePref, effectiveTheme, toggleTheme } = useTheme();
   const [profile, setProfile] = useState<UserProfile>(saved?.profile ?? DEFAULT_PROFILE);
-  const [airQuality, setAirQuality] = useState<AirQualityData | null>(
-    saved?.airQuality ?? DEMO_SCENARIOS[0].fallbackAirQuality,
-  );
-  const [plan, setPlan] = useState<AirWisePlan | null>(saved?.plan ?? null);
-  const [adoptedTipIds, setAdoptedTipIds] = useState<string[]>(saved?.adoptedTipIds ?? []);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(saved?.chatMessages ?? []);
-  const [lastInteractionId, setLastInteractionId] = useState<string | undefined>(
-    saved?.lastInteractionId,
+  const [selectedPledges, setSelectedPledges] = useState<string[]>(
+    saved?.selectedPledges ?? ['no_waste_burning', 'wet_sweeping'],
   );
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(
-    saved ? null : DEMO_SCENARIOS[0].id,
+    saved ? null : DEMO_SCENARIOS[0]?.id ?? null,
   );
   const [restoredBanner, setRestoredBanner] = useState<boolean>(Boolean(saved?.plan));
-
-  const [isLoadingAq, setIsLoadingAq] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
-  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
-  const [isSendingChat, setIsSendingChat] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
-  const activeFetchRef = useRef<AbortController | null>(null);
+  const errorBannerRef = useRef<HTMLDivElement>(null);
 
-  // Dark mode state synced with OS preference & cross-tab storage
-  const [themePref, setThemePref] = useState<ColorSchemePreference>(() =>
-    getStoredThemePreference(),
+  const { airQuality, setAirQuality, isLoadingAq, isLocating, loadLocationAirQuality, detectGeolocation } =
+    useAirQuality(saved?.airQuality ?? DEMO_SCENARIOS[0]?.fallbackAirQuality ?? null);
+  const { simulationMode, setSimulationMode, displayedAirQuality } = useSimulation(airQuality);
+  const { plan, adoptedTipIds, isGeneratingPlan, runPlanGeneration, toggleAdoptTip } = usePlan(
+    saved?.plan ?? null,
+    saved?.adoptedTipIds ?? [],
   );
-  const [systemDark, setSystemDark] = useState<boolean>(() => getSystemDarkPreference());
-  const effectiveTheme = getEffectiveTheme(themePref, systemDark);
+  const { chatMessages, isSendingChat, suggestedQuestions, submitQuestion, clearChat } = useChat(
+    saved?.chatMessages ?? [],
+    locale,
+  );
 
-  const t = getTranslations(locale);
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
-  useEffect(() => {
-    applyThemeMeta(themePref);
-  }, [themePref]);
+  function showError(msg: string) {
+    setErrorMsg(msg);
+    queueMicrotask(() => errorBannerRef.current?.focus());
+  }
 
   useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onMediaChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
-    media.addEventListener('change', onMediaChange);
-
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === THEME_STORAGE_KEY) {
-        const next = getStoredThemePreference();
-        setThemePref(next);
-        applyThemeMeta(next);
+    if (saved?.airQuality || !DEMO_SCENARIOS[0]) return;
+    const scenario = DEMO_SCENARIOS[0];
+    void (async () => {
+      const aq = await loadLocationAirQuality(
+        scenario.fallbackAirQuality.location,
+        scenario.fallbackAirQuality,
+        showError,
+        setStatusAnnouncement,
+      );
+      if (aq) {
+        await runPlanGeneration(aq, DEFAULT_PROFILE, showError, setStatusAnnouncement);
       }
-    };
-    window.addEventListener('storage', onStorage);
-
-    return () => {
-      media.removeEventListener('change', onMediaChange);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
-
-  // Load initial live AQI for New Delhi only on fresh first visit
-  useEffect(() => {
-    if (saved?.airQuality) return;
-    const initialLoc = DEMO_SCENARIOS[0].fallbackAirQuality.location;
-    void loadAirQualityAndPlan(initialLoc, DEFAULT_PROFILE, DEMO_SCENARIOS[0].fallbackAirQuality);
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persist user profile, last airQuality, plan, adopted selections, and chat history
   useEffect(() => {
     savePersistedState({
       profile: { ...profile, locale },
       airQuality,
       plan,
       adoptedTipIds,
+      selectedPledges,
       chatMessages,
-      lastInteractionId,
       locale,
     });
-  }, [profile, airQuality, plan, adoptedTipIds, chatMessages, lastInteractionId, locale]);
+  }, [profile, airQuality, plan, adoptedTipIds, selectedPledges, chatMessages, locale]);
 
-  function autoSelectStarterTips(nextPlan: AirWisePlan): string[] {
-    const tips = collectPlanTips(nextPlan);
-    return tips.slice(0, 3).map((tip) => tip.id);
-  }
-
-  async function runPlanGeneration(
-    targetAq: AirQualityData,
-    targetProfile: UserProfile,
-    signal?: AbortSignal,
-  ) {
-    setIsGeneratingPlan(true);
-    setErrorMsg(null);
-    try {
-      const nextPlan = await generatePlan(targetProfile, targetAq, signal);
-      setPlan(nextPlan);
-      setAdoptedTipIds(autoSelectStarterTips(nextPlan));
-      setLastInteractionId(undefined);
-      setStatusAnnouncement(`Generated personalized plan for ${targetAq.location.name}`);
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return;
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to generate personalized plan.');
-    } finally {
-      setIsGeneratingPlan(false);
-    }
-  }
-
-  async function loadAirQualityAndPlan(
+  async function refreshLocationAndPlan(
     loc: LocationResult,
-    targetProfile: UserProfile,
-    offlineFallback?: AirQualityData,
+    nextProfile: UserProfile,
+    fallback?: typeof airQuality,
   ) {
-    activeFetchRef.current?.abort();
-    const controller = new AbortController();
-    activeFetchRef.current = controller;
-
-    setIsLoadingAq(true);
-    setErrorMsg(null);
-    let resolvedAq: AirQualityData | null = null;
-    try {
-      resolvedAq = await fetchAirQuality(loc, controller.signal);
-      setAirQuality(resolvedAq);
-      setStatusAnnouncement(`Loaded live air quality for ${resolvedAq.location.name}`);
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        setIsLoadingAq(false);
-        return;
-      }
-      if (offlineFallback) {
-        resolvedAq = offlineFallback;
-        setAirQuality(offlineFallback);
-      } else {
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : 'Unable to fetch live air quality. Please check your connection or try a sample scenario.',
-        );
-      }
-    } finally {
-      setIsLoadingAq(false);
-    }
-
-    if (resolvedAq && !controller.signal.aborted) {
-      await runPlanGeneration(resolvedAq, targetProfile, controller.signal);
+    setSimulationMode('live');
+    const aq = await loadLocationAirQuality(loc, fallback ?? undefined, showError, setStatusAnnouncement);
+    if (aq) {
+      await runPlanGeneration(aq, nextProfile, showError, setStatusAnnouncement);
     }
   }
 
   function handleLocaleChange(nextLocale: Locale) {
     setLocale(nextLocale);
-    const updatedProfile = { ...profile, locale: nextLocale };
-    setProfile(updatedProfile);
+    const updated = { ...profile, locale: nextLocale };
+    setProfile(updated);
+    if (displayedAirQuality) {
+      void runPlanGeneration(displayedAirQuality, updated, showError, setStatusAnnouncement);
+    }
+  }
+
+  function handleSimulationChange(mode: SimulationMode) {
+    setSimulationMode(mode);
     if (airQuality) {
-      void runPlanGeneration(airQuality, updatedProfile);
+      import('@airwise/shared').then(({ applySimulationMode }) => {
+        const simAq = applySimulationMode(airQuality, mode);
+        void runPlanGeneration(simAq, { ...profile, locale }, showError, setStatusAnnouncement);
+      });
     }
-  }
-
-  function handleToggleTheme() {
-    setThemePref((prev) => toggleColorScheme(prev, systemDark));
-  }
-
-  function handleSelectLocation(loc: LocationResult) {
-    setActiveScenarioId(null);
-    setRestoredBanner(false);
-    setChatMessages([]);
-    void loadAirQualityAndPlan(loc, { ...profile, locale });
-  }
-
-  function handleUseMyLocation() {
-    if (!navigator.geolocation) {
-      setErrorMsg('Geolocation is not supported by this browser. Search your city above.');
-      return;
-    }
-    setIsLocating(true);
-    setErrorMsg(null);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const loc = await reverseLookupLocation(pos.coords.latitude, pos.coords.longitude);
-          setActiveScenarioId(null);
-          setRestoredBanner(false);
-          setChatMessages([]);
-          await loadAirQualityAndPlan(loc, { ...profile, locale });
-        } catch (err) {
-          setErrorMsg(err instanceof Error ? err.message : 'Could not load data for your GPS coordinates.');
-        } finally {
-          setIsLocating(false);
-        }
-      },
-      (geoErr) => {
-        setIsLocating(false);
-        setErrorMsg(
-          geoErr.code === geoErr.PERMISSION_DENIED
-            ? 'Location permission was declined. You can search any city above instead.'
-            : 'Unable to detect your GPS location right now. Please search a city above.',
-        );
-      },
-      { timeout: 10000, maximumAge: 300000 },
-    );
   }
 
   function handleSelectScenario(scenario: DemoScenario) {
     setActiveScenarioId(scenario.id);
     setRestoredBanner(false);
-    const scenarioProfile: UserProfile = { ...scenario.profile, locale };
-    setProfile(scenarioProfile);
-    setChatMessages([]);
-    void loadAirQualityAndPlan(
+    const nextProfile: UserProfile = { ...scenario.profile, locale };
+    setProfile(nextProfile);
+    clearChat();
+    void refreshLocationAndPlan(
       scenario.fallbackAirQuality.location,
-      scenarioProfile,
+      nextProfile,
       scenario.fallbackAirQuality,
     );
   }
 
-  function handleToggleAdopt(tipId: string) {
-    setAdoptedTipIds((prev) =>
-      prev.includes(tipId) ? prev.filter((id) => id !== tipId) : [...prev, tipId],
-    );
+  function handleTogglePledge(id: string) {
+    setSelectedPledges((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   }
 
   function handleResetSaved() {
     clearPersistedState();
     setRestoredBanner(false);
-    setChatMessages([]);
-    setLastInteractionId(undefined);
-    handleSelectScenario(DEMO_SCENARIOS[0]);
-  }
-
-  async function handleSendChat(question: string) {
-    if (!airQuality) return;
-    const userMsg: ChatMessage = {
-      role: 'user',
-      content: question,
-      timestamp: new Date().toISOString(),
-    };
-    const nextHistory = [...chatMessages, userMsg];
-    setChatMessages(nextHistory);
-    setIsSendingChat(true);
-    setErrorMsg(null);
-
-    const planSummary = plan
-      ? `${plan.today_snapshot.aqi_category}. ${plan.today_snapshot.plain_language_meaning}`
-      : undefined;
-
-    try {
-      const response = await sendChatMessage({
-        message: question,
-        locale,
-        profile: { ...profile, locale },
-        airQuality,
-        planSummary,
-        history: chatMessages,
-        previousInteractionId: lastInteractionId,
-      });
-
-      const assistantMsg: ChatMessage = {
-        role: 'assistant',
-        content: response.reply,
-        timestamp: new Date().toISOString(),
-        source: response.source,
-      };
-      setChatMessages([...nextHistory, assistantMsg]);
-      if (response.interactionId) {
-        setLastInteractionId(response.interactionId);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to send follow-up question.');
-    } finally {
-      setIsSendingChat(false);
-    }
+    clearChat();
+    if (DEMO_SCENARIOS[0]) handleSelectScenario(DEMO_SCENARIOS[0]);
   }
 
   const allTips = useMemo(() => collectPlanTips(plan), [plan]);
@@ -325,24 +162,9 @@ export function App() {
     [allTips, adoptedIdSet],
   );
   const impactBreakdown = useMemo(
-    () => calculateImpactMetrics(airQuality, profile, adoptedTips, allTips.length),
-    [airQuality, profile, adoptedTips, allTips.length],
+    () => calculateImpactMetrics(displayedAirQuality, profile, adoptedTips, allTips.length),
+    [displayedAirQuality, profile, adoptedTips, allTips.length],
   );
-
-  const suggestedQuestions = useMemo(() => {
-    if (locale === 'hi') {
-      return [
-        'क्या आज मेरे 6 साल के बच्चे का बाहर खेलना सुरक्षित है?',
-        'आज खिड़कियाँ किस समय खोलना सबसे कम जोखिम भरा होगा?',
-        'मेरी यात्रा के लिए कौन-सा मास्क और रास्ता बेहतर है?',
-      ];
-    }
-    return [
-      'Is it safe for my 6-year-old to play outside today?',
-      'When is the least polluted hour to open windows for 15 minutes?',
-      'What mask and route lowers exposure for my commute today?',
-    ];
-  }, [locale]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -352,18 +174,15 @@ export function App() {
         onLocaleChange={handleLocaleChange}
         effectiveTheme={effectiveTheme}
         themePref={themePref}
-        onToggleTheme={handleToggleTheme}
+        onToggleTheme={toggleTheme}
         hasSavedData={Boolean(plan)}
         onResetSaved={handleResetSaved}
       />
-
-      {/* Centralized screen-reader live status region */}
       <div role="status" aria-live="polite" className="visually-hidden">
         {statusAnnouncement}
       </div>
 
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Hero intro + Location controls */}
         <section aria-labelledby="hero-title" className="surface-card p-5 sm:p-7">
           <div className="max-w-3xl">
             <h1 id="hero-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -375,12 +194,7 @@ export function App() {
           {restoredBanner && (
             <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3.5 py-2.5 text-xs font-semibold">
               <span>{t.savedBanner}</span>
-              <button
-                type="button"
-                onClick={() => setRestoredBanner(false)}
-                aria-label={t.errorDismiss}
-                className="rounded p-1 hover:bg-[var(--bg-surface)]"
-              >
+              <button type="button" onClick={() => setRestoredBanner(false)} aria-label={t.errorDismiss} className="rounded p-1">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -388,6 +202,8 @@ export function App() {
 
           {errorMsg && (
             <div
+              ref={errorBannerRef}
+              tabIndex={-1}
               role="alert"
               className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-400/60 bg-red-50 p-3.5 text-sm text-red-950 dark:bg-red-950/60 dark:text-red-100"
             >
@@ -395,11 +211,7 @@ export function App() {
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{errorMsg}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setErrorMsg(null)}
-                className="text-xs font-bold underline"
-              >
+              <button type="button" onClick={() => setErrorMsg(null)} className="text-xs font-bold underline">
                 {t.errorDismiss}
               </button>
             </div>
@@ -408,75 +220,72 @@ export function App() {
           <div className="mt-5">
             <LocationSearch
               t={t}
-              onSelectLocation={handleSelectLocation}
-              onUseMyLocation={handleUseMyLocation}
+              onSelectLocation={(loc) => {
+                setActiveScenarioId(null);
+                setRestoredBanner(false);
+                clearChat();
+                void refreshLocationAndPlan(loc, { ...profile, locale });
+              }}
+              onUseMyLocation={() =>
+                detectGeolocation(async (loc) => {
+                  setActiveScenarioId(null);
+                  setRestoredBanner(false);
+                  clearChat();
+                  await refreshLocationAndPlan(loc, { ...profile, locale });
+                }, showError)
+              }
               isLocating={isLocating}
               isLoadingAq={isLoadingAq}
             />
           </div>
 
-          <DemoScenarios
-            t={t}
-            locale={locale}
-            activeScenarioId={activeScenarioId}
-            onSelectScenario={handleSelectScenario}
-          />
+          <DemoScenarios t={t} locale={locale} activeScenarioId={activeScenarioId} onSelectScenario={handleSelectScenario} />
+          <SimulatorControls t={t} mode={simulationMode} onChangeMode={handleSimulationChange} />
         </section>
 
-        {/* Live AQI Gauge & Telemetry */}
-        <AqiHero
-          t={t}
-          locale={locale}
-          airQuality={airQuality}
-          isLoading={isLoadingAq}
-          effectiveTheme={effectiveTheme}
-        />
+        <EmergencyAdvisory airQuality={displayedAirQuality} locale={locale} />
+        <AqiHero t={t} locale={locale} airQuality={displayedAirQuality} isLoading={isLoadingAq} />
 
-        {/* Household Profile Form */}
         <ProfileForm
           t={t}
           profile={profile}
           onChange={setProfile}
           onSubmit={() => {
-            if (airQuality) {
+            if (displayedAirQuality) {
               setRestoredBanner(false);
-              void runPlanGeneration(airQuality, { ...profile, locale });
+              setAirQuality(airQuality);
+              void runPlanGeneration(displayedAirQuality, { ...profile, locale }, showError, setStatusAnnouncement);
             }
           }}
           isGenerating={isGeneratingPlan}
-          disabled={!airQuality}
+          disabled={!displayedAirQuality}
         />
 
-        {/* Personalized Action Plan */}
-        <PlanSection
-          t={t}
-          plan={plan}
-          isLoading={isGeneratingPlan}
-          adoptedIds={adoptedIdSet}
-          onToggleAdopt={handleToggleAdopt}
-        />
-
-        {/* Impact Explainer Chart */}
-        {plan && <ImpactSection t={t} locale={locale} impact={impactBreakdown} />}
-
-        {/* Grounded Follow-up Chat */}
-        {airQuality && (
-          <ChatSection
-            t={t}
-            locale={locale}
-            messages={chatMessages}
-            suggestedQuestions={suggestedQuestions}
-            isSending={isSendingChat}
-            onSendMessage={handleSendChat}
-          />
-        )}
+        <Suspense fallback={<SectionFallback />}>
+          <PlanSection t={t} plan={plan} isLoading={isGeneratingPlan} adoptedIds={adoptedIdSet} onToggleAdopt={toggleAdoptTip} />
+          {displayedAirQuality && <HourlySchedule t={t} locale={locale} airQuality={displayedAirQuality} profile={profile} />}
+          <IndoorAirCenter t={t} locale={locale} />
+          {displayedAirQuality && (
+            <CommuteComparison t={t} distanceKm={profile.commuteDistanceKm} outdoorPm25={displayedAirQuality.current.pm25} currentMode={profile.commuteMode} />
+          )}
+          <CommunityHub t={t} locale={locale} selectedPledges={selectedPledges} onTogglePledge={handleTogglePledge} />
+          {plan && <ImpactSection t={t} locale={locale} impact={impactBreakdown} />}
+          {displayedAirQuality && (
+            <ChatSection
+              t={t}
+              locale={locale}
+              messages={chatMessages}
+              suggestedQuestions={suggestedQuestions}
+              isSending={isSendingChat}
+              onSendMessage={(q) => submitQuestion({ question: q, airQuality: displayedAirQuality, profile, plan, onError: showError })}
+            />
+          )}
+        </Suspense>
       </main>
 
       <footer className="mt-10 border-t border-[var(--border-color)] bg-[var(--bg-surface)] py-5 text-center text-xs text-muted">
         <div className="mx-auto max-w-6xl px-4">
-          <p>
-            {t.appName} — {t.tagline} • Live air &amp; weather telemetry via Open-Meteo • {t.medicalGuardrail}
-          </p>
+          <p>{t.appName} — {t.tagline} • Open-Meteo • {t.medicalGuardrail}</p>
         </div>
       </footer>
     </div>
@@ -484,4 +293,3 @@ export function App() {
 }
 
 export default App;
-

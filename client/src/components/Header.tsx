@@ -1,4 +1,4 @@
-import type { Locale, TranslationBundle } from '@airwise/shared';
+import { LOCALE_META, SUPPORTED_LOCALES, type Locale, type TranslationBundle } from '@airwise/shared';
 import { Moon, RotateCcw, Sun, Wind } from 'lucide-react';
 import type { ColorSchemePreference } from '../lib/theme.js';
 
@@ -51,30 +51,26 @@ export function Header({
             aria-label={t.languageLabel}
             className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5"
           >
-            <button
-              type="button"
-              aria-pressed={locale === 'en'}
-              onClick={() => onLocaleChange('en')}
-              className={`min-h-[38px] rounded-md px-3 text-xs font-bold transition-colors ${
-                locale === 'en'
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              aria-pressed={locale === 'hi'}
-              onClick={() => onLocaleChange('hi')}
-              className={`min-h-[38px] rounded-md px-3 text-xs font-bold transition-colors ${
-                locale === 'hi'
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
-              }`}
-            >
-              हिन्दी
-            </button>
+            {SUPPORTED_LOCALES.map((code) => {
+              const meta = LOCALE_META[code];
+              const active = locale === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={meta.nativeName}
+                  onClick={() => onLocaleChange(code)}
+                  className={`min-h-[38px] rounded-md px-2.5 text-xs font-bold transition-colors ${
+                    active
+                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/60'
+                  }`}
+                >
+                  {meta.shortLabel}
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -107,4 +103,3 @@ export function Header({
     </header>
   );
 }
-

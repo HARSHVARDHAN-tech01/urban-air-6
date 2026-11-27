@@ -1,19 +1,25 @@
 import type { DemoScenario } from './types.js';
 
-export const DEMO_SCENARIOS: DemoScenario[] = [
+export const DEMO_SCENARIOS: readonly DemoScenario[] = [
   {
     id: 'delhi-family-asthma',
     title: {
       en: 'Delhi: Family with Asthmatic Child',
       hi: 'दिल्ली: अस्थमा पीड़ित बच्चे वाला परिवार',
+      es: 'Delhi: Familia con niño con asma',
+      ar: 'دلهي: عائلة مع طفل مصاب بالربو',
     },
     subtitle: {
       en: 'High winter smog • Car 10 km • Drafty apartment • Low budget',
-      hi: 'तेज़ सर्दियों का स्मॉग • 10 किमी कार यात्रा • हवादार/दराज़ वाला फ्लैट • कम बजट',
+      hi: 'तेज़ सर्दियों का स्मॉग • 10 किमी कार यात्रा • दरार वाला फ्लैट • कम बजट',
+      es: 'Smog invernal alto • Coche 10 km • Piso con rendijas • Presupuesto bajo',
+      ar: 'ضباب دخاني شديد • سيارة 10 كم • شقة بتسرب هواء • ميزانية محدودة',
     },
     badge: {
       en: 'Severe Smog Scenario',
       hi: 'गंभीर स्मॉग स्थिति',
+      es: 'Escenario de smog grave',
+      ar: 'سيناريو ضباب دخاني شديد',
     },
     profile: {
       householdType: 'family_with_kids',
@@ -53,12 +59,12 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
         windSpeedKmh: 4.5,
       },
       hourly: [
-        { time: '07:00', pm25: 238, usAqi: 318 },
-        { time: '10:00', pm25: 195, usAqi: 265 },
-        { time: '14:00', pm25: 148, usAqi: 205 },
-        { time: '16:00', pm25: 154, usAqi: 212 },
-        { time: '19:00', pm25: 224, usAqi: 302 },
-        { time: '22:00', pm25: 245, usAqi: 326 },
+        { time: '2026-11-27T07:00', pm25: 238, usAqi: 318, temperatureC: 11, windSpeedKmh: 3.2 },
+        { time: '2026-11-27T10:00', pm25: 195, usAqi: 265, temperatureC: 15, windSpeedKmh: 5.0 },
+        { time: '2026-11-27T13:00', pm25: 148, usAqi: 205, temperatureC: 20, windSpeedKmh: 8.5 },
+        { time: '2026-11-27T15:00', pm25: 154, usAqi: 212, temperatureC: 21, windSpeedKmh: 7.8 },
+        { time: '2026-11-27T19:00', pm25: 224, usAqi: 302, temperatureC: 14, windSpeedKmh: 4.0 },
+        { time: '2026-11-27T22:00', pm25: 245, usAqi: 326, temperatureC: 12, windSpeedKmh: 3.1 },
       ],
       bestOutdoorWindow: {
         startHour: '13:00',
@@ -71,6 +77,8 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     suggestedQuestion: {
       en: 'Is it safe for my 6-year-old with asthma to play outside today?',
       hi: 'क्या आज मेरे 6 साल के अस्थमा पीड़ित बच्चे का बाहर खेलना सुरक्षित है?',
+      es: '¿Es seguro que mi hijo de 6 años con asma juegue afuera hoy?',
+      ar: 'هل من الآمن لطفلي البالغ 6 سنوات والمصاب بالربو اللعب في الخارج اليوم؟',
     },
   },
   {
@@ -78,14 +86,20 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     title: {
       en: 'Lucknow: Elderly Couple in Apartment',
       hi: 'लखनऊ: अपार्टमेंट में बुजुर्ग दंपति',
+      es: 'Lucknow: Pareja mayor en apartamento',
+      ar: 'لكناو: زوجان مسنان في شقة',
     },
     subtitle: {
       en: 'Heart/lung sensitivity • 2 km walk • Sealed AC + Purifier',
-      hi: 'हृदय/सांस की संवेदनशीलता • 2 किमी पैदल • बंद एसी घर + प्यूरीफायर',
+      hi: 'हृदय/सांस संवेदनशीलता • 2 किमी पैदल • बंद एसी घर + प्यूरीफायर',
+      es: 'Sensibilidad cardiopulmonar • 2 km a pie • AC sellado + purificador',
+      ar: 'حساسية قلب/رئة • مشي 2 كم • شقة مغلقة + منقي هواء',
     },
     badge: {
       en: 'Senior Care Scenario',
       hi: 'बुजुर्ग देखभाल',
+      es: 'Cuidado de mayores',
+      ar: 'رعاية كبار السن',
     },
     profile: {
       householdType: 'elderly_members',
@@ -125,12 +139,12 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
         windSpeedKmh: 5.8,
       },
       hourly: [
-        { time: '07:00', pm25: 175, usAqi: 245 },
-        { time: '10:00', pm25: 138, usAqi: 210 },
-        { time: '14:00', pm25: 102, usAqi: 181 },
-        { time: '16:00', pm25: 108, usAqi: 185 },
-        { time: '19:00', pm25: 158, usAqi: 228 },
-        { time: '22:00', pm25: 172, usAqi: 242 },
+        { time: '2026-11-27T07:00', pm25: 175, usAqi: 245, temperatureC: 12, windSpeedKmh: 4.1 },
+        { time: '2026-11-27T10:00', pm25: 138, usAqi: 210, temperatureC: 17, windSpeedKmh: 6.2 },
+        { time: '2026-11-27T13:00', pm25: 102, usAqi: 181, temperatureC: 21, windSpeedKmh: 9.0 },
+        { time: '2026-11-27T15:00', pm25: 108, usAqi: 185, temperatureC: 22, windSpeedKmh: 8.1 },
+        { time: '2026-11-27T19:00', pm25: 158, usAqi: 228, temperatureC: 15, windSpeedKmh: 4.5 },
+        { time: '2026-11-27T22:00', pm25: 172, usAqi: 242, temperatureC: 13, windSpeedKmh: 3.9 },
       ],
       bestOutdoorWindow: {
         startHour: '13:00',
@@ -143,6 +157,8 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     suggestedQuestion: {
       en: 'Should we move our 6:30 AM morning walk to another hour today?',
       hi: 'क्या हमें आज सुबह 6:30 बजे की सैर किसी दूसरे समय पर करनी चाहिए?',
+      es: '¿Debemos mover nuestra caminata de las 6:30 AM a otra hora hoy?',
+      ar: 'هل يجب أن ننقل نزهة المشي من 6:30 صباحاً إلى ساعة أخرى اليوم؟',
     },
   },
   {
@@ -150,14 +166,20 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     title: {
       en: 'Pune: College Student on Two-Wheeler',
       hi: 'पुणे: दोपहिया से कॉलेज जाने वाला छात्र',
+      es: 'Pune: Estudiante en motocicleta',
+      ar: 'بونه: طالب جامعي على دراجة نارية',
     },
     subtitle: {
       en: 'Dust allergies • Two-wheeler 12 km • Zero-cost budget',
       hi: 'धूल एलर्जी • 12 किमी दोपहिया यात्रा • शून्य-लागत बजट',
+      es: 'Alergia al polvo • Moto 12 km • Presupuesto cero',
+      ar: 'حساسية الغبار • دراجة 12 كم • ميزانية مجانية',
     },
     badge: {
       en: 'Commuter Scenario',
       hi: 'दैनिक यात्री स्थिति',
+      es: 'Escenario de traslado',
+      ar: 'سيناريو التنقل',
     },
     profile: {
       householdType: 'students',
@@ -197,12 +219,12 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
         windSpeedKmh: 9.2,
       },
       hourly: [
-        { time: '07:00', pm25: 62, usAqi: 155 },
-        { time: '10:00', pm25: 50, usAqi: 138 },
-        { time: '14:00', pm25: 38, usAqi: 108 },
-        { time: '16:00', pm25: 41, usAqi: 115 },
-        { time: '19:00', pm25: 66, usAqi: 158 },
-        { time: '22:00', pm25: 58, usAqi: 150 },
+        { time: '2026-11-27T07:00', pm25: 62, usAqi: 155, temperatureC: 17, windSpeedKmh: 6.4 },
+        { time: '2026-11-27T10:00', pm25: 50, usAqi: 138, temperatureC: 22, windSpeedKmh: 9.5 },
+        { time: '2026-11-27T13:00', pm25: 38, usAqi: 108, temperatureC: 26, windSpeedKmh: 12.1 },
+        { time: '2026-11-27T15:00', pm25: 41, usAqi: 115, temperatureC: 27, windSpeedKmh: 11.4 },
+        { time: '2026-11-27T19:00', pm25: 66, usAqi: 158, temperatureC: 21, windSpeedKmh: 7.0 },
+        { time: '2026-11-27T22:00', pm25: 58, usAqi: 150, temperatureC: 19, windSpeedKmh: 6.5 },
       ],
       bestOutdoorWindow: {
         startHour: '13:00',
@@ -215,7 +237,8 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     suggestedQuestion: {
       en: 'How can I reduce dust exposure on my 12 km two-wheeler ride without spending much?',
       hi: 'कम खर्च में मैं अपने 12 किमी के दोपहिया सफर में धूल और धुएं से कैसे बचूं?',
+      es: '¿Cómo reduzco la exposición al polvo en mi trayecto en moto de 12 km sin gastar mucho?',
+      ar: 'كيف أقلل التعرض للغبار خلال رحلة 12 كم بالدراجة النارية بتكلفة منخفضة؟',
     },
   },
-];
-
+] as const;

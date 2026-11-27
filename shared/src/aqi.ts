@@ -3,20 +3,26 @@ import type { AqiBandKey, AqiCategoryInfo } from './types.js';
 /**
  * Official US EPA AQI breakpoints & accessible visual metadata.
  * Every tier carries a distinct level number (1-6), symbol, and text label
- * so status is never conveyed by color alone (WCAG 1.4.1).
+ * so status is never conveyed by color alone (WCAG 1.4.1 / 2.2 AA).
  */
-export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
+export const AQI_CATEGORIES: readonly [
+  AqiCategoryInfo,
+  AqiCategoryInfo,
+  AqiCategoryInfo,
+  AqiCategoryInfo,
+  AqiCategoryInfo,
+  AqiCategoryInfo,
+] = [
   {
     band: 'good',
     levelNumber: 1,
     rangeLabel: '0–50',
-    label: {
-      en: 'Good',
-      hi: 'अच्छा',
-    },
+    label: { en: 'Good', hi: 'अच्छा', es: 'Bueno', ar: 'جيد' },
     summary: {
       en: 'Air quality is satisfactory with minimal health risk for daily outdoor routines.',
       hi: 'हवा की गुणवत्ता संतोषजनक है और सामान्य बाहरी गतिविधियों के लिए सुरक्षित है।',
+      es: 'La calidad del aire es satisfactoria con riesgo mínimo para actividades al aire libre.',
+      ar: 'جودة الهواء مرضية مع مخاطر صحية طفيفة جداً للأنشطة اليومية في الخارج.',
     },
     hexColor: '#15803d',
     textHexLight: '#14532d',
@@ -29,13 +35,12 @@ export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
     band: 'moderate',
     levelNumber: 2,
     rangeLabel: '51–100',
-    label: {
-      en: 'Moderate',
-      hi: 'मध्यम',
-    },
+    label: { en: 'Moderate', hi: 'मध्यम', es: 'Moderado', ar: 'معتدل' },
     summary: {
       en: 'Acceptable air, though unusually sensitive individuals may notice mild symptoms.',
       hi: 'हवा सामान्य है, लेकिन अति-संवेदनशील लोगों को हल्की परेशानी हो सकती है।',
+      es: 'Aire aceptable, aunque personas muy sensibles pueden notar molestias leves.',
+      ar: 'هواء مقبول، لكن الأشخاص شديدو الحساسية قد يلاحظون أعراضاً خفيفة.',
     },
     hexColor: '#ca8a04',
     textHexLight: '#713f12',
@@ -51,10 +56,14 @@ export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
     label: {
       en: 'Unhealthy for Sensitive Groups',
       hi: 'संवेदनशील समूहों के लिए अस्वस्थ',
+      es: 'Dañino para grupos sensibles',
+      ar: 'غير صحي للفئات الحساسة',
     },
     summary: {
       en: 'Children, older adults, and people with asthma or heart/lung conditions should limit prolonged outdoor exertion.',
       hi: 'बच्चों, बुजुर्गों और अस्थमा या हृदय/फेफड़ों के मरीजों को बाहर लंबे समय तक मेहनत वाले काम सीमित करने चाहिए।',
+      es: 'Niños, adultos mayores y personas con asma o afecciones cardiopulmonares deben limitar el esfuerzo prolongado.',
+      ar: 'ينبغي للأطفال وكبار السن ومرضى الربو أو القلب/الرئة تقليل المجهود الخارجي الطويل.',
     },
     hexColor: '#ea580c',
     textHexLight: '#7c2d12',
@@ -67,13 +76,12 @@ export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
     band: 'unhealthy',
     levelNumber: 4,
     rangeLabel: '151–200',
-    label: {
-      en: 'Unhealthy',
-      hi: 'अस्वस्थ',
-    },
+    label: { en: 'Unhealthy', hi: 'अस्वस्थ', es: 'Insalubre', ar: 'غير صحي' },
     summary: {
       en: 'Everyone may begin to experience respiratory irritation; sensitive groups face higher risk.',
       hi: 'सभी को सांस या आंखों में जलन महसूस हो सकती है; संवेदनशील लोगों के लिए जोखिम अधिक है।',
+      es: 'Todos pueden sentir irritación respiratoria; los grupos sensibles enfrentan mayor riesgo.',
+      ar: 'قد يشعر الجميع بتهيج في التنفس؛ وتواجه الفئات الحساسة خطراً أعلى.',
     },
     hexColor: '#dc2626',
     textHexLight: '#7f1d1d',
@@ -86,13 +94,12 @@ export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
     band: 'very_unhealthy',
     levelNumber: 5,
     rangeLabel: '201–300',
-    label: {
-      en: 'Very Unhealthy',
-      hi: 'बेहद अस्वस्थ',
-    },
+    label: { en: 'Very Unhealthy', hi: 'बेहद अस्वस्थ', es: 'Muy insalubre', ar: 'غير صحي للغاية' },
     summary: {
       en: 'Health alert: heavy winter smog likely. Minimize outdoor exertion and protect indoor air.',
       hi: 'स्वास्थ्य चेतावनी: घना स्मॉग संभव है। बाहर निकलना कम करें और घर के अंदर की हवा सुरक्षित रखें।',
+      es: 'Alerta sanitaria: smog invernal intenso probable. Reduzca salidas y proteja el aire interior.',
+      ar: 'تنبيه صحي: ضباب دخاني شتوي كثيف محتمل. قلل الخروج واحمِ الهواء الداخلي.',
     },
     hexColor: '#9333ea',
     textHexLight: '#581c87',
@@ -105,13 +112,12 @@ export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
     band: 'hazardous',
     levelNumber: 6,
     rangeLabel: '301+',
-    label: {
-      en: 'Hazardous',
-      hi: 'खतरनाक',
-    },
+    label: { en: 'Hazardous', hi: 'खतरनाक', es: 'Peligroso', ar: 'خطير' },
     summary: {
       en: 'Severe pollution emergency. Stay indoors with filtered or sealed air and wear N95/FFP2 if travel is unavoidable.',
       hi: 'गंभीर वायु आपातकाल। फ़िल्टर या बंद कमरे में रहें और आवश्यक यात्रा पर N95/FFP2 मास्क पहनें।',
+      es: 'Emergencia de contaminación grave. Permanezca bajo techo con filtración y use N95/FFP2 si debe salir.',
+      ar: 'طوارئ تلوث شديدة. ابقَ في الداخل مع ترشيح الهواء وارتدِ كمامة N95/FFP2 عند الاضطرار.',
     },
     hexColor: '#881337',
     textHexLight: '#881337',
@@ -122,10 +128,6 @@ export const AQI_CATEGORIES: readonly AqiCategoryInfo[] = [
   },
 ] as const;
 
-/**
- * Estimates US EPA AQI from PM2.5 (µg/m³) using standard EPA 2024 breakpoints
- * when an upstream feed reports PM2.5 without a consolidated US AQI number.
- */
 export function pm25ToUsAqi(pm25: number): number {
   const c = Math.max(0, Math.floor(pm25 * 10) / 10);
   const breakpoints: Array<[number, number, number, number]> = [
@@ -146,10 +148,10 @@ export function pm25ToUsAqi(pm25: number): number {
   return 500;
 }
 
-/**
- * Resolves the US AQI category metadata from a numeric US AQI value.
- */
-export function getAqiCategory(usAqi: number | null | undefined, pm25Fallback?: number | null): AqiCategoryInfo {
+export function getAqiCategory(
+  usAqi: number | null | undefined,
+  pm25Fallback?: number | null,
+): AqiCategoryInfo {
   const effectiveAqi =
     typeof usAqi === 'number' && Number.isFinite(usAqi)
       ? Math.max(0, Math.round(usAqi))
@@ -181,4 +183,3 @@ export function resolveEffectiveAqi(
   }
   return null;
 }
-
