@@ -7,7 +7,7 @@ import {
   type Locale,
   type UserProfile,
 } from '@airwise/shared';
-import { prioritizeTipsByEfficiency } from '@airwise/shared/schemas';
+import { prioritizeTipsByEfficiency, sanitizePlainText } from '@airwise/shared/schemas';
 import { buildArFallbackPayload } from './fallbackData/ar.js';
 import { buildEnFallbackPayload, type FallbackContext } from './fallbackData/en.js';
 import { buildEsFallbackPayload } from './fallbackData/es.js';
@@ -161,9 +161,12 @@ export function buildFallbackChatReply(
     };
   }
 
+  const safeCity = sanitizePlainText(airQuality.location.name, false);
+  const safeQuestion = sanitizePlainText(message, false).slice(0, 60);
+
   return {
     reply: [
-      `Based on ${airQuality.isLive ? 'live' : 'fallback'} readings for ${airQuality.location.name} (US AQI ${aqi ?? 'unavailable'}, ${cat.label.en}; PM2.5 ${pm25 ?? 'unavailable'} µg/m³) regarding "${message.slice(0, 60)}":`,
+      `Based on ${airQuality.isLive ? 'live' : 'fallback'} readings for ${safeCity} (US AQI ${aqi ?? 'unavailable'}, ${cat.label.en}; PM2.5 ${pm25 ?? 'unavailable'} µg/m³) regarding "${safeQuestion}":`,
       highRisk
         ? `• Keep outdoor play or strenuous exertion indoors today for ${profile.householdType.replace('_', ' ')} (${profile.healthSensitivities.join(', ')}). Use ${bestWindow} with a fitted N95/FFP2 if travel is essential.`
         : `• Moderate caution applies: short outdoor activity is safest around ${bestWindow} away from heavy traffic.`,

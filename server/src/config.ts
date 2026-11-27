@@ -13,7 +13,14 @@ export function parseCorsOrigins(
   raw: string | undefined,
   nodeEnv = process.env.NODE_ENV || 'development',
 ): string[] {
-  const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : null;
+  const vercelHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .map((v) => `https://${v.trim()}`);
+
   if (!raw || !raw.trim()) {
     const defaults = [
       'http://localhost:5173',
@@ -21,7 +28,7 @@ export function parseCorsOrigins(
       'http://localhost:4173',
       'http://127.0.0.1:4173',
     ];
-    return vercelOrigin ? [...defaults, vercelOrigin] : defaults;
+    return Array.from(new Set([...defaults, ...vercelHosts]));
   }
   const origins = raw
     .split(',')
@@ -32,7 +39,7 @@ export function parseCorsOrigins(
     throw new Error('CORS_ORIGIN cannot contain wildcard (*) entries when NODE_ENV=production.');
   }
 
-  return vercelOrigin && !origins.includes(vercelOrigin) ? [...origins, vercelOrigin] : origins;
+  return Array.from(new Set([...origins, ...vercelHosts]));
 }
 
 const resolvedNodeEnv = process.env.NODE_ENV || 'development';

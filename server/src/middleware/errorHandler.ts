@@ -43,6 +43,24 @@ export function errorHandler(
     return;
   }
 
+  if (typeof err === 'object' && err !== null && 'status' in err) {
+    const status = (err as { status?: unknown }).status;
+    if (status === 413) {
+      res.status(413).json({
+        error: 'Request payload exceeds the 256 KB limit.',
+        code: 'PAYLOAD_TOO_LARGE',
+      });
+      return;
+    }
+    if (status === 400) {
+      res.status(400).json({
+        error: 'Malformed JSON request body.',
+        code: 'MALFORMED_JSON',
+      });
+      return;
+    }
+  }
+
   const message = err instanceof Error ? err.message : 'Unexpected server error';
   logger.error('unhandled_error', { status: 500, code: 'INTERNAL_ERROR' });
   res.status(500).json({
