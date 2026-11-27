@@ -14,7 +14,10 @@ import { healthRouter } from './routes/health.js';
 import { locationsRouter } from './routes/locations.js';
 import { planRouter } from './routes/plan.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const moduleDir =
+  typeof import.meta.url === 'string' && import.meta.url.length > 0
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 
 export function createApp() {
   const app = express();
@@ -83,7 +86,7 @@ export function createApp() {
   app.use('/api/chat', chatRouter);
 
   // Serve built client static assets in production / single-container deployments
-  const clientDistDir = path.resolve(__dirname, '../../client/dist');
+  const clientDistDir = path.resolve(moduleDir, '../../client/dist');
   const indexHtmlPath = path.join(clientDistDir, 'index.html');
   if (fs.existsSync(indexHtmlPath)) {
     app.use(

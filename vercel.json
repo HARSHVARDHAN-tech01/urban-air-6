@@ -1,8 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build -w shared && npm run build -w server && npm run build -w client",
+  "buildCommand": "npm run build -w client",
   "outputDirectory": "client/dist",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "{server/src/**,shared/**}"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -13,7 +18,7 @@
       "destination": "/api"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|api$|health$).*)",
       "destination": "/index.html"
     }
   ]

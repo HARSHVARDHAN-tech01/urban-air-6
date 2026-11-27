@@ -2,10 +2,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Load root .env if present (safe no-op in Cloud Run where env vars are injected)
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-dotenv.config();
+const moduleDir =
+  typeof import.meta.url === 'string' && import.meta.url.length > 0
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
+
+// On Vercel, read GEMINI_API_KEY and runtime configuration strictly from environment variables.
+if (!process.env.VERCEL) {
+  dotenv.config({ path: path.resolve(moduleDir, '../../.env') });
+  dotenv.config();
+}
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 

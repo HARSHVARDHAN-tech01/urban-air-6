@@ -100,11 +100,20 @@ npm run evidence             # Regenerates docs/EVIDENCE.md and updates metrics 
 
 ### Option A — Deploy to Vercel (`vercel.json` + `/api/index.ts`)
 
-> **Important**: Set **Root Directory** to **`./`** (repository root, NOT `client/`) in your Vercel project settings so Vercel runs `installCommand: "npm ci"`, compiles `@airwise/shared` and `@airwise/server` before `@airwise/client`, serves `client/dist`, and mounts `/api/index.ts`. (`client/package.json` also defines `"prebuild": "tsc -p ../shared/tsconfig.json"` for isolated workspace builds.)
+> **Important**: Leave **Root Directory** **empty** (repository root) in your Vercel Project Settings. Do **not** set it to `client` — a `client` root directory skips workspace installation and `/api/index.ts`.
 
-1. Push to GitHub `main` and import the repository in Vercel with **Root Directory: `.`** (`vercel.json` handles build & rewrites automatically).
-2. Add optional environment variables in Vercel Project Settings: `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.8-flash`.
-3. `vercel.json` automatically rewrites `/api/*` and `/health` to `/api/index.ts` and enables exact-match CORS for `VERCEL_URL`, `VERCEL_BRANCH_URL`, and `VERCEL_PROJECT_PRODUCTION_URL`.
+1. **Vercel Build & Output Settings** (configured in [vercel.json](./vercel.json)):
+   - **Root Directory**: Empty (repository root)
+   - **Install Command**: `npm ci`
+   - **Build Command**: `npm run build -w client` (automatically runs [client/package.json](./client/package.json) `"prebuild": "tsc -p ../shared/tsconfig.json"` before compiling the Vite client bundle)
+   - **Output Directory**: `client/dist`
+   - **Serverless Function & Rewrites**: [api/index.ts](./api/index.ts) imports `createApp()` from `server/src/app.js`, includes `{server/src/**,shared/**}` via `functions["api/index.ts"].includeFiles`, and rewrites `/api/*` and `/health` to `/api` while serving `/index.html` for non-API routes.
+2. **Environment Variables** in Vercel Project Settings (all read strictly from `process.env`):
+   - `GEMINI_API_KEY` — optional Google Gemini API key (server-side only; when omitted, endpoints safely return deterministic offline fallbacks labeled `"Offline fallback"`)
+   - `GEMINI_MODEL` — optional model override (defaults to `gemini-3.8-flash`)
+   - `CORS_ORIGIN` — optional comma-separated allowed origins for custom domains (`VERCEL_URL`, `VERCEL_BRANCH_URL`, and `VERCEL_PROJECT_PRODUCTION_URL` are automatically trusted)
+   - `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_API_MAX`, `RATE_LIMIT_AI_MAX` — optional rate-limit overrides (defaults in [.env.example](./.env.example))
+3. Push `main` to GitHub and redeploy.
 
 ### Option B — Deploy to Google Cloud Run / Render (`Dockerfile`)
 
