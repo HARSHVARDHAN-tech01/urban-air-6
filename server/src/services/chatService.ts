@@ -42,15 +42,18 @@ export async function generateGroundedChatReply(params: {
   }
 
   const systemInstruction = buildChatSystemPrompt(locale, airQuality, profile, planSummary);
-  const recentTurns = history
+  const delimitedTurns = history
     .slice(-6)
-    .map((m) => `${m.role === 'user' ? 'User' : 'AirWise'}: ${sanitizePlainText(m.content, true)}`)
+    .map((m, idx) =>
+      delimitUntrustedData(
+        `history_${m.role}_${idx}`,
+        `${m.role === 'user' ? 'User' : 'AirWise'}: ${sanitizePlainText(m.content, true)}`,
+      ),
+    )
     .join('\n');
 
   const delimitedQuestion = delimitUntrustedData('user_question', message);
-  const input = recentTurns
-    ? `${delimitUntrustedData('recent_history', recentTurns)}\n\n${delimitedQuestion}`
-    : delimitedQuestion;
+  const input = delimitedTurns ? `${delimitedTurns}\n\n${delimitedQuestion}` : delimitedQuestion;
 
   try {
     const rawReply = await runStatelessChatInteraction({

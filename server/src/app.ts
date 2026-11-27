@@ -7,7 +7,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { HttpError, errorHandler } from './middleware/errorHandler.js';
-import { apiRateLimiter } from './middleware/rateLimit.js';
+import { apiRateLimiter, healthRateLimiter } from './middleware/rateLimit.js';
 import { airQualityRouter } from './routes/airQuality.js';
 import { chatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
@@ -20,6 +20,7 @@ const moduleDir =
     : process.cwd();
 
 function buildHelmetMiddleware() {
+  const isProd = (process.env.NODE_ENV || config.nodeEnv) === 'production';
   return helmet({
     contentSecurityPolicy: {
       directives: {
@@ -34,9 +35,10 @@ function buildHelmetMiddleware() {
         baseUri: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
-        upgradeInsecureRequests: null,
+        upgradeInsecureRequests: isProd ? [] : null,
       },
     },
+    frameguard: { action: 'deny' },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   });
 }
@@ -51,15 +53,23 @@ function buildCorsMiddleware() {
       callback(new HttpError(403, 'CORS blocked untrusted origin.', 'CORS_FORBIDDEN'));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Health-Token'],
   });
 }
 
-function mountApiRoutes(app: express.Express): void {
-  // Health probe outside general API limiter for readiness checks
-  app.use('/health', healthRouter);
+function setNoStoreHeaders(
+  _req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+}
 
-  app.use('/api', apiRateLimiter);
+function mountApiRoutes(app: express.Express): void {
+  app.use('/health', setNoStoreHeaders, healthRateLimiter, healthRouter);
+
+  app.use('/api', setNoStoreHeaders, apiRateLimiter);
   app.use('/api/locations', locationsRouter);
   app.use('/api/air-quality', airQualityRouter);
   app.use('/api/plan', planRouter);
@@ -88,7 +98,7 @@ function mountStaticClient(app: express.Express): void {
   );
 
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path === '/health') {
+    if (req.path.startsWith('/api') || req.path.startsWith('/health')) {
       next();
       return;
     }

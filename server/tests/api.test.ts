@@ -15,20 +15,52 @@ describe('Supertest API endpoints, upstream resilience, and Vercel bundle verifi
     vi.unstubAllGlobals();
   });
 
-  it('serves GET /health with JSON telemetry and strict security headers', async () => {
+  it('serves minimal GET /health publicly and protects GET /health/details behind HEALTH_TOKEN', async () => {
+    delete process.env.HEALTH_TOKEN;
     const app = createApp();
     const res = await request(app).get('/health');
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/application\/json/);
-    expect(res.body).toMatchObject({
-      status: 'ok',
-      service: 'airwise-api',
-      geminiConfigured: expect.any(Boolean),
-      lastModelCallStatus: expect.any(String),
-    });
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(Object.keys(res.body).sort()).toEqual(['status', 'timestamp', 'uptimeSeconds']);
+    expect(res.body.status).toBe('ok');
     expect(res.headers['content-security-policy']).toContain("script-src 'self'");
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+
+    const disabledDetails = await request(app).get('/health/details');
+    expect(disabledDetails.status).toBe(404);
+
+    process.env.HEALTH_TOKEN = 'secret-telemetry-token-123';
+    try {
+      const missingAuth = await request(app).get('/health/details');
+      expect(missingAuth.status).toBe(401);
+
+      const wrongAuth = await request(app)
+        .get('/health/details')
+        .set('X-Health-Token', 'wrong-token');
+      expect(wrongAuth.status).toBe(401);
+
+      const headerAuthed = await request(app)
+        .get('/health/details')
+        .set('X-Health-Token', 'secret-telemetry-token-123');
+      expect(headerAuthed.status).toBe(200);
+      expect(headerAuthed.body).toMatchObject({
+        status: 'ok',
+        service: 'airwise-api',
+        geminiConfigured: expect.any(Boolean),
+        lastModelCallStatus: expect.any(String),
+      });
+
+      const bearerAuthed = await request(app)
+        .get('/health/details')
+        .set('Authorization', 'Bearer secret-telemetry-token-123');
+      expect(bearerAuthed.status).toBe(200);
+      expect(bearerAuthed.body.service).toBe('airwise-api');
+    } finally {
+      delete process.env.HEALTH_TOKEN;
+    }
   });
 
   it('returns matching locations for valid search queries and empty list when none match', async () => {
@@ -160,7 +192,7 @@ describe('Supertest API endpoints, upstream resilience, and Vercel bundle verifi
 
     const bundleHealth = await request(bundleApp!).get('/health');
     expect(bundleHealth.status).toBe(200);
-    expect(bundleHealth.body).toMatchObject({ status: 'ok', service: 'airwise-api' });
+    expect(Object.keys(bundleHealth.body).sort()).toEqual(['status', 'timestamp', 'uptimeSeconds']);
 
     vi.stubGlobal(
       'fetch',

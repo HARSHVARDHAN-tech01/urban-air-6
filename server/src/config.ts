@@ -55,8 +55,15 @@ export const config = {
   nodeEnv: resolvedNodeEnv,
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   geminiModel: process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
+  healthToken: process.env.HEALTH_TOKEN?.trim() || '',
   corsOrigins: parseCorsOrigins(process.env.CORS_ORIGIN, resolvedNodeEnv),
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
   rateLimitApiMax: Number(process.env.RATE_LIMIT_API_MAX) || 120,
   rateLimitAiMax: Number(process.env.RATE_LIMIT_AI_MAX) || 30,
+  rateLimitHealthMax: Number(process.env.RATE_LIMIT_HEALTH_MAX) || 120,
 };
+
+/** Resolves the active health details token dynamically so runtime test overrides apply cleanly. */
+export function getConfiguredHealthToken(): string {
+  return process.env.HEALTH_TOKEN?.trim() ?? config.healthToken;
+}

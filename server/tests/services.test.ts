@@ -387,7 +387,7 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
         commuteMode: 'bus',
         commuteDistanceKm: 4,
         homeType: { dwelling: 'apartment', ventilation: 'well_ventilated', hasAirPurifier: false },
-        budgetLevel: 'free' as never,
+        budgetLevel: 'zero_cost',
         locale: 'es',
       },
       airQuality: applySimulationMode(DEFAULT_AIR_QUALITY, 'clear_day'),

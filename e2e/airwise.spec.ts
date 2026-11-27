@@ -6,11 +6,14 @@ test.describe('AirWise E2E User Flows and HTTP Security Headers', () => {
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(body.status).toBe('ok');
-    expect(typeof body.geminiConfigured).toBe('boolean');
+    expect(typeof body.uptimeSeconds).toBe('number');
+    expect(body.geminiConfigured).toBeUndefined();
 
     const headers = res.headers();
     expect(headers['content-security-policy']).toContain("script-src 'self'");
     expect(headers['content-security-policy']).not.toContain('unsafe-inline');
+    expect(headers['cache-control']).toBe('no-store');
+    expect(headers['x-frame-options']).toBe('DENY');
     expect(headers['permissions-policy']).toContain('geolocation=(self)');
     expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   });

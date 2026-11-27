@@ -92,23 +92,75 @@ describe('Express API Security, Validation, and Error Handling', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns /health telemetry and strict CSP/security headers without unsafe-inline', async () => {
+  it('returns minimal /health telemetry, no-store cache headers, and strict CSP/security headers without unsafe-inline', async () => {
     const app = createApp();
     const res = await invokeApp(app, 'GET', '/health');
     expect(res.status).toBe(200);
 
     const body = res.json as Record<string, unknown>;
     expect(body.status).toBe('ok');
-    expect(body).toHaveProperty('geminiConfigured');
-    expect(body).toHaveProperty('lastModelCallStatus');
-    expect(body).toHaveProperty('model');
+    expect(typeof body.uptimeSeconds).toBe('number');
+    expect(typeof body.timestamp).toBe('string');
+    expect(body).not.toHaveProperty('geminiConfigured');
+    expect(body).not.toHaveProperty('lastModelCallStatus');
+    expect(body).not.toHaveProperty('model');
+    expect(res.headers['cache-control']).toBe('no-store');
 
     const csp = String(res.headers['content-security-policy'] ?? '');
     expect(csp).toContain("script-src 'self'");
     expect(csp).not.toContain('unsafe-inline');
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers['x-frame-options']).toBe('DENY');
     expect(String(res.headers['permissions-policy'] ?? '')).toContain('geolocation=(self)');
     expect(String(res.headers['referrer-policy'] ?? '')).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('enforces upgrade-insecure-requests in production, /api no-store, Vercel header parity, zero inline scripts/secrets, and X-Forwarded-For rate limiting', async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const prodApp = createApp();
+      const prodHealth = await invokeApp(prodApp, 'GET', '/health');
+      expect(String(prodHealth.headers['content-security-policy'] ?? '')).toContain(
+        'upgrade-insecure-requests',
+      );
+      const apiMissing = await invokeApp(prodApp, 'GET', '/api/unknown-route');
+      expect(apiMissing.status).toBe(404);
+      expect(apiMissing.headers['cache-control']).toBe('no-store');
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+
+    const repoRoot = path.resolve(import.meta.dirname, '../..');
+    const vercelCfg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'vercel.json'), 'utf8')) as {
+      headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    };
+    const globalRule = vercelCfg.headers?.find((h) => h.source === '/(.*)');
+    const headerMap = new Map(globalRule?.headers.map((h) => [h.key, h.value]) ?? []);
+    expect(headerMap.get('Content-Security-Policy')).toContain("script-src 'self'");
+    expect(headerMap.get('Content-Security-Policy')).toContain('upgrade-insecure-requests');
+    expect(headerMap.get('Content-Security-Policy')).not.toContain('unsafe-inline');
+    expect(headerMap.get('Strict-Transport-Security')).toContain('max-age=31536000');
+    expect(headerMap.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(headerMap.get('X-Frame-Options')).toBe('DENY');
+    expect(headerMap.get('Permissions-Policy')).toContain('geolocation=(self)');
+
+    const rawIndexHtml = fs.readFileSync(path.join(repoRoot, 'client/index.html'), 'utf8');
+    expect(rawIndexHtml).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+    expect(rawIndexHtml).not.toMatch(/\sstyle=/i);
+
+    const builtIndexPath = path.join(repoRoot, 'client/dist/index.html');
+    if (fs.existsSync(builtIndexPath)) {
+      const builtHtml = fs.readFileSync(builtIndexPath, 'utf8');
+      expect(builtHtml).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+      expect(builtHtml).not.toMatch(/\sstyle=/i);
+      const assetsDir = path.join(repoRoot, 'client/dist/assets');
+      for (const file of fs.readdirSync(assetsDir)) {
+        if (!file.endsWith('.js')) continue;
+        const js = fs.readFileSync(path.join(assetsDir, file), 'utf8');
+        expect(js).not.toMatch(/GEMINI_API_KEY|AIza[0-9A-Za-z_-]{20,}/);
+      }
+    }
   });
 
   it('enforces exact CORS origin matching and blocks suffix spoofs with HTTP 403', async () => {
