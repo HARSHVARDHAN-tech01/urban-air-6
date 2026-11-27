@@ -11,7 +11,7 @@ AirWise minimizes client bundle weight, upstream API latency, and token consumpt
 2. **Bounded Server TTL + LRU Caching** (`server/src/utils/ttlCache.ts`):
    - Geocoding queries cached `60 min` (max `200` entries), reverse geocoding `24 h`, Open-Meteo AQ + weather telemetry `10 min` (`150` entries), and personalized AI plans `5 min` keyed cleanly by coordinates, EPA AQI band, simulation flag, and household profile (`120` entries).
 3. **Bounded Upstream Timeouts & Retries** (`server/src/clients/openMeteoClient.ts`):
-   - Parallel Open-Meteo Air Quality + Weather fetches (`Promise.all`) guarded by `AbortController` `8s` timeouts and bounded 2-attempt exponential backoff on transient 5xx responses.
+   - Parallel Open-Meteo Air Quality + Weather fetches (`Promise.all`) guarded by `AbortController` `4s` timeouts and bounded 2-attempt `150ms` backoff on transient failures.
    - Client autocomplete uses `300 ms` debouncing plus request cancellation (`AbortController`) to prevent redundant requests while typing.
 4. **Express Compression & Static Asset Caching** (`server/src/app.ts`):
    - `compression` middleware for API/HTML responses and `max-age=31536000, immutable` on hashed `/assets/*` while keeping `index.html` `no-cache`.
@@ -20,13 +20,13 @@ AirWise minimizes client bundle weight, upstream API latency, and token consumpt
 
 <!-- EVIDENCE_EFFICIENCY:START -->
 
-**Initial critical-path JS + CSS**: **95.85 KB gzipped** (322.17 KB uncompressed, budget `<= 100.00 KB`) • HTML: `0.46 KB` gzipped • Repo object store: **677 KiB** (0.66 MiB) • Captured `2026-11-27T14:03:14.800Z`
+**Initial critical-path JS + CSS**: **96.54 KB gzipped** (325.31 KB uncompressed, budget `<= 100.00 KB`) • HTML: `0.46 KB` gzipped • Repo object store: **1245 KiB** (1.22 MiB) • Captured `2026-11-27T17:09:08.911Z`
 
 | Initial Critical-Path Asset        | Raw (KB) | Gzipped (KB) |
 | :--------------------------------- | :------: | :----------: |
-| `/assets/index-HHe4siLR.js`        |  57.09   |    19.89     |
+| `/assets/index-CnQnhQkG.js`        |  58.96   |    20.46     |
 | `/assets/react-vendor-CI6SGl1L.js` |  217.85  |    67.55     |
-| `/assets/index-CzUgdxj0.css`       |  47.24   |     8.41     |
+| `/assets/index-Br3IRmYv.css`       |  48.51   |     8.53     |
 
 **Lighthouse Production Scores**: Performance **100/100** | Accessibility **100/100** | Best Practices **100/100** | SEO **100/100** (FCP 0.9 s, LCP 0.9 s, CLS 0, TBT 20 ms)
 <!-- EVIDENCE_EFFICIENCY:END -->

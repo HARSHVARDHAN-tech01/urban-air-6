@@ -10,4 +10,4 @@ Captured from real headless Google Chrome running against the compiled productio
 | SEO            | **100 / 100** | Total Blocking Time (TBT)      | 20 ms |
 
 Raw report: [docs/lighthouse-report.json](./lighthouse-report.json)
-Generated: `2026-11-27T14:03:14.800Z`
+Generated: `2026-11-27T17:09:08.911Z`

@@ -19,13 +19,13 @@ AirWise enforces a five-tier verification pyramid across shared domain logic, se
 
 <!-- EVIDENCE_TESTING:START -->
 
-**Total verified automated tests**: **116** (`112` Vitest + `4` Playwright E2E) • Captured `2026-11-27T14:03:14.800Z`
+**Total verified automated tests**: **122** (`118` Vitest + `4` Playwright E2E) • Captured `2026-11-27T17:09:08.911Z`
 
 | Workspace / Tier                                                      | Passed | Failed | Statements | Branches | Functions | Lines  |
 | :-------------------------------------------------------------------- | :----: | :----: | :--------: | :------: | :-------: | :----: |
 | `@airwise/shared` (Unit)                                              |   59   |   0    |   98.4%    |  85.89%  |  96.15%   | 98.4%  |
-| `@airwise/server` (Unit + API/Security Integration)                   |   27   |   0    |   98.8%    |  88.6%   |  97.82%   | 98.8%  |
-| `@airwise/client` (RTL Components + Hooks + jsdom `axe-core`)         |   26   |   0    |   98.56%   |  89.27%  |   92.3%   | 98.56% |
+| `@airwise/server` (Unit + API/Security Integration)                   |   32   |   0    |   96.85%   |  87.25%  |  97.95%   | 96.85% |
+| `@airwise/client` (RTL Components + Hooks + jsdom `axe-core`)         |   27   |   0    |   97.7%    |  88.97%  |  92.59%   | 97.7%  |
 | Playwright E2E + Chromium `axe-core` Contrast (`e2e/airwise.spec.ts`) |   4    |   0    |     —      |    —     |     —     |   —    |
 
 <!-- EVIDENCE_TESTING:END -->

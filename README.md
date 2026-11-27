@@ -56,7 +56,7 @@ flowchart TD
 ## Known Limitations
 
 - **Client Calculations Are Transparent Estimates**: Impact Score, inhaled PM2.5 µg doses, commute emissions, and DIY Corsi-Rosenthal costs rely on deterministic baseline formulas disclosed explicitly alongside each UI tool and chart; they are planning estimates rather than calibrated clinical dosimetry.
-- **Public Upstream Dependencies**: Live city telemetry relies on Open-Meteo and Nominatim public APIs (mitigated with bounded 8s `AbortController` timeouts, 5xx retries, TTL caching, and built-in scenario telemetry fallbacks).
+- **Public Upstream Dependencies**: Live city telemetry relies on Open-Meteo and Nominatim public APIs (mitigated with bounded 4s `AbortController` timeouts, `150ms` retries, TTL caching, and built-in scenario telemetry fallbacks).
 - **Gemini Key Optionality**: In unauthenticated previews (`GEMINI_API_KEY=""`), `/health` accurately reports `geminiConfigured: false` and AI endpoints serve deterministic multilingual fallback plans clearly labeled `"Offline fallback"`.
 
 ---

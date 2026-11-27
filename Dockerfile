@@ -11,7 +11,9 @@ COPY client/package.json ./client/
 
 RUN npm ci
 
-# Copy source code
+# Copy source code and build scripts
+COPY tsconfig.json ./
+COPY scripts ./scripts
 COPY shared ./shared
 COPY server ./server
 COPY client ./client

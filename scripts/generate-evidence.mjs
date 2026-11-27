@@ -138,8 +138,8 @@ function injectMarkerSection(relFile, markerName, content) {
 
 runInherit('npm run lint');
 runInherit('npm run format:check');
-runInherit('npm run typecheck');
 runInherit('npm run build');
+runInherit('npm run typecheck');
 runInherit('npm run test:coverage');
 
 let auditSummary = 'Skipped (--skip-audit)';
