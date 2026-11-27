@@ -102,11 +102,24 @@ function checkCoverageReports() {
   }
 }
 
+function runCleanCloneCheck() {
+  console.log(
+    '\n[verify] Checking clean-clone typecheck & tests with all dist/ folders deleted...',
+  );
+  for (const ws of ['shared', 'server', 'client']) {
+    fs.rmSync(path.join(ROOT, ws, 'dist'), { recursive: true, force: true });
+  }
+  run('npm run typecheck');
+  run('npm test');
+}
+
 checkTrackedRepoCleanliness();
 run('npm run lint');
 run('npm run format:check');
+runCleanCloneCheck();
 run('npm run build');
 run('npm run typecheck');
+run('npm run typecheck:api');
 measureInitialBundle();
 if (!skipCoverage) {
   run('npm run test:coverage');

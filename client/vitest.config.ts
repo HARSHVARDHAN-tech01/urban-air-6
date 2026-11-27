@@ -5,9 +5,16 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      '@airwise/shared': fileURLToPath(new URL('../shared/src/index.ts', import.meta.url)),
-    },
+    alias: [
+      {
+        find: /^@airwise\/shared\/schemas$/,
+        replacement: fileURLToPath(new URL('../shared/src/schemas.ts', import.meta.url)),
+      },
+      {
+        find: /^@airwise\/shared$/,
+        replacement: fileURLToPath(new URL('../shared/src/index.ts', import.meta.url)),
+      },
+    ],
   },
   test: {
     environment: 'jsdom',

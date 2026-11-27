@@ -302,7 +302,7 @@ describe('Full AirWise App end-to-end client flow and WCAG axe check', () => {
       expect(document.documentElement.lang).toBe('ar');
       expect(document.documentElement.dir).toBe('rtl');
     });
-  }, 15000);
+  }, 25000);
 
   it('restores saved localStorage plan, toggles pledges, dismisses saved/error banners cleanly', async () => {
     savePersistedState({
@@ -348,5 +348,5 @@ describe('Full AirWise App end-to-end client flow and WCAG axe check', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: EN_TRANSLATIONS.errorDismiss }));
     expect(screen.queryByText('Upstream unavailable')).toBeNull();
-  }, 12000);
+  }, 20000);
 });

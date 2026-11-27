@@ -21,7 +21,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=server && npm run typecheck --workspace=client && tsc -p tsconfig.json --noEmit",
+    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=server && npm run typecheck --workspace=client",
+    "typecheck:api": "tsc -p tsconfig.json --noEmit",
     "evidence": "node scripts/generate-evidence.mjs",
     "verify": "node scripts/verify.mjs",
     "prepare": "husky"
