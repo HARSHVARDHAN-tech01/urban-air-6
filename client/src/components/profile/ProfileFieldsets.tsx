@@ -14,15 +14,19 @@ const HOUSEHOLD_KEYS: HouseholdType[] = [
 ];
 const SENSITIVITY_KEYS: HealthSensitivity[] = ['asthma', 'allergies', 'respiratory_heart', 'none'];
 
+/** Shared highlighted pill styling class for selected profile radio and checkbox options. */
 export const OPTION_ACTIVE = 'border-[var(--accent)] bg-[var(--accent)]/10 font-bold';
+/** Shared default border styling class for unselected profile options. */
 export const OPTION_IDLE = 'border-[var(--border-color)] hover:bg-[var(--bg-subtle)]/50';
 
+/** Shared props interface passed to profile fieldset subcomponents. */
 export interface SubFieldProps {
   t: TranslationBundle;
   profile: UserProfile;
   onChange: (next: UserProfile) => void;
 }
 
+/** Accessible radio fieldset for selecting household archetype. */
 export function HouseholdRadioFieldset({ t, profile, onChange }: SubFieldProps) {
   return (
     <fieldset className="space-y-2.5">
@@ -42,7 +46,9 @@ export function HouseholdRadioFieldset({ t, profile, onChange }: SubFieldProps) 
                 name="householdType"
                 value={key}
                 checked={active}
-                onChange={() => onChange({ ...profile, householdType: key })}
+                onChange={() => {
+                  onChange({ ...profile, householdType: key });
+                }}
                 className="h-4 w-4 shrink-0"
               />
               <span>{t.householdOptions[key]}</span>
@@ -54,6 +60,7 @@ export function HouseholdRadioFieldset({ t, profile, onChange }: SubFieldProps) 
   );
 }
 
+/** Multi-select checkbox fieldset for respiratory and cardiovascular sensitivities. */
 export function SensitivityCheckboxFieldset({
   t,
   selected,
@@ -81,7 +88,9 @@ export function SensitivityCheckboxFieldset({
                 name="healthSensitivities"
                 value={key}
                 checked={checked}
-                onChange={() => onToggle(key)}
+                onChange={() => {
+                  onToggle(key);
+                }}
                 className="h-4 w-4 shrink-0"
               />
               <span>{t.sensitivityOptions[key]}</span>

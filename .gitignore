@@ -16,7 +16,10 @@ coverage/
 **/coverage/
 playwright-report/
 test-results/
+.vitest-report.json
+**/.vitest-report.json
 .eslintcache
+docs/lighthouse-report.json
 
 # Logs & OS files
 *.log

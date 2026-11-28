@@ -1,13 +1,21 @@
-import { config } from '../config.js';
+import { getConfig } from '../config.js';
 
 type LogLevel = 'info' | 'warn' | 'error';
+
+function isTestEnvironment(): boolean {
+  try {
+    return getConfig().nodeEnv === 'test';
+  } catch {
+    return false;
+  }
+}
 
 function emit(
   level: LogLevel,
   event: string,
   meta: Record<string, string | number | boolean | null> = {},
 ): void {
-  if (config.nodeEnv === 'test') return;
+  if (isTestEnvironment()) return;
   const entry = {
     timestamp: new Date().toISOString(),
     level,
@@ -24,11 +32,15 @@ function emit(
   }
 }
 
+/** Structured JSON server logger suppressing output during unit tests. */
 export const logger = {
-  info: (event: string, meta?: Record<string, string | number | boolean | null>) =>
-    emit('info', event, meta),
-  warn: (event: string, meta?: Record<string, string | number | boolean | null>) =>
-    emit('warn', event, meta),
-  error: (event: string, meta?: Record<string, string | number | boolean | null>) =>
-    emit('error', event, meta),
+  info: (event: string, meta?: Record<string, string | number | boolean | null>) => {
+    emit('info', event, meta);
+  },
+  warn: (event: string, meta?: Record<string, string | number | boolean | null>) => {
+    emit('warn', event, meta);
+  },
+  error: (event: string, meta?: Record<string, string | number | boolean | null>) => {
+    emit('error', event, meta);
+  },
 };

@@ -55,6 +55,31 @@ async function fetchLocationAqWithFallback(
   }
 }
 
+function requestBrowserGeolocation(params: {
+  onResolved: (loc: LocationResult) => Promise<void>;
+  onError: (msg: string) => void;
+  setIsLocating: (busy: boolean) => void;
+}): void {
+  const { onResolved, onError, setIsLocating } = params;
+  const nav: { geolocation?: Partial<Geolocation> | null } = navigator;
+  if (!nav.geolocation || typeof nav.geolocation.getCurrentPosition !== 'function') {
+    onError('Geolocation is not supported by this browser. Search your city above.');
+    return;
+  }
+  setIsLocating(true);
+  nav.geolocation.getCurrentPosition(
+    (pos) =>
+      void resolveCoordsToLocation(pos, onResolved, onError, () => {
+        setIsLocating(false);
+      }),
+    (geoErr) => {
+      setIsLocating(false);
+      onError(formatGeoError(geoErr));
+    },
+    { timeout: 10000, maximumAge: 300000 },
+  );
+}
+
 /**
  * Fetches live Open-Meteo air quality + weather data with stale-request AbortController
  * cancellation and graceful geolocation handling.
@@ -93,19 +118,7 @@ export function useAirQuality(initialData: AirQualityData | null) {
 
   const detectGeolocation = useCallback(
     (onResolved: (loc: LocationResult) => Promise<void>, onError: (msg: string) => void) => {
-      if (!navigator.geolocation) {
-        onError('Geolocation is not supported by this browser. Search your city above.');
-        return;
-      }
-      setIsLocating(true);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => void resolveCoordsToLocation(pos, onResolved, onError, () => setIsLocating(false)),
-        (geoErr) => {
-          setIsLocating(false);
-          onError(formatGeoError(geoErr));
-        },
-        { timeout: 10000, maximumAge: 300000 },
-      );
+      requestBrowserGeolocation({ onResolved, onError, setIsLocating });
     },
     [],
   );

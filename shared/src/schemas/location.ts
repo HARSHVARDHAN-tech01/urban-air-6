@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+/** Zod validator for resolved urban geocoding and GPS location metadata. */
 export const LocationResultSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(1).max(160),

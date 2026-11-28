@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AirQualityDataSchema } from './airQuality.js';
 import { UserProfileSchema } from './profile.js';
 
+/** Strict Zod validator for POST `/api/plan` request payloads. */
 export const PlanRequestSchema = z
   .object({
     profile: UserProfileSchema,
@@ -9,9 +10,13 @@ export const PlanRequestSchema = z
   })
   .strict();
 
+/** Zod enum for tip monetary cost categories. */
 export const CostLevelSchema = z.enum(['free', 'under_500_inr', 'purifier_level']);
+/** Zod enum for behavioral effort levels. */
 export const EffortLevelSchema = z.enum(['low', 'medium', 'high']);
+/** Zod enum for relative exposure-reduction tiers. */
 export const ImpactTierSchema = z.enum(['high', 'medium', 'low']);
+/** Zod enum mapping recommended actions to deterministic impact model keys. */
 export const ImpactActionKeySchema = z.enum([
   'n95_mask',
   'avoid_peak_outdoor',
@@ -26,6 +31,7 @@ export const ImpactActionKeySchema = z.enum([
   'general',
 ]);
 
+/** Zod schema for an actionable exposure or emission reduction tip. */
 export const ActionTipSchema = z.object({
   id: z.string().min(1).max(80),
   title: z.string().min(2).max(160),
@@ -38,6 +44,7 @@ export const ActionTipSchema = z.object({
   impact_action_key: ImpactActionKeySchema.default('general'),
 });
 
+/** Zod schema for one period (morning/afternoon/evening) in the daily routine. */
 export const RoutinePeriodSchema = z.object({
   period: z.enum(['morning', 'afternoon', 'evening']),
   time_window: z.string().min(2).max(120),
@@ -47,6 +54,7 @@ export const RoutinePeriodSchema = z.object({
   tips: z.array(ActionTipSchema).min(1).max(4),
 });
 
+/** Strict Zod schema validating structured Gemini plan generation JSON output. */
 export const GeminiPlanOutputSchema = z.object({
   today_snapshot: z.object({
     aqi_category: z.string().min(2).max(120),

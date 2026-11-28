@@ -5,6 +5,7 @@ import { LOCALE_META, type LocaleMeta, type TranslationBundle } from './types.js
 export type { LocaleMeta, TranslationBundle };
 export { LOCALE_META, EN_TRANSLATIONS };
 
+/** Ordered list of all UI locales supported by AirWise. */
 export const SUPPORTED_LOCALES: readonly Locale[] = ['en', 'hi', 'es', 'ar'] as const;
 
 const CACHE: Partial<Record<Locale, TranslationBundle>> = {
@@ -37,10 +38,12 @@ export async function loadTranslations(locale: Locale): Promise<TranslationBundl
   return EN_TRANSLATIONS;
 }
 
+/** Returns the cached translation bundle for `locale`, falling back to English before lazy load completes. */
 export function getTranslations(locale: Locale): TranslationBundle {
   return CACHE[locale] ?? EN_TRANSLATIONS;
 }
 
+/** Returns directional layout (`ltr`/`rtl`) and display metadata for a supported locale. */
 export function getLocaleMeta(locale: Locale): LocaleMeta {
-  return LOCALE_META[locale] ?? LOCALE_META.en;
+  return LOCALE_META[locale];
 }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createConfig } from '../src/config.js';
 import { clearOpenMeteoCache } from '../src/services/airQualityService.js';
 import vercelApp, { createApp } from '../src/vercel.js';
 
@@ -16,8 +17,7 @@ describe('Supertest API endpoints, upstream resilience, and Vercel bundle verifi
   });
 
   it('serves minimal GET /health publicly and protects GET /health/details behind HEALTH_TOKEN', async () => {
-    delete process.env.HEALTH_TOKEN;
-    const app = createApp();
+    const app = createApp(createConfig({ NODE_ENV: 'test' }));
     const res = await request(app).get('/health');
 
     expect(res.status).toBe(200);
@@ -32,35 +32,33 @@ describe('Supertest API endpoints, upstream resilience, and Vercel bundle verifi
     const disabledDetails = await request(app).get('/health/details');
     expect(disabledDetails.status).toBe(404);
 
-    process.env.HEALTH_TOKEN = 'secret-telemetry-token-123';
-    try {
-      const missingAuth = await request(app).get('/health/details');
-      expect(missingAuth.status).toBe(401);
+    const authedApp = createApp(
+      createConfig({ NODE_ENV: 'test', HEALTH_TOKEN: 'secret-telemetry-token-123' }),
+    );
+    const missingAuth = await request(authedApp).get('/health/details');
+    expect(missingAuth.status).toBe(401);
 
-      const wrongAuth = await request(app)
-        .get('/health/details')
-        .set('X-Health-Token', 'wrong-token');
-      expect(wrongAuth.status).toBe(401);
+    const wrongAuth = await request(authedApp)
+      .get('/health/details')
+      .set('X-Health-Token', 'wrong-token');
+    expect(wrongAuth.status).toBe(401);
 
-      const headerAuthed = await request(app)
-        .get('/health/details')
-        .set('X-Health-Token', 'secret-telemetry-token-123');
-      expect(headerAuthed.status).toBe(200);
-      expect(headerAuthed.body).toMatchObject({
-        status: 'ok',
-        service: 'airwise-api',
-        geminiConfigured: expect.any(Boolean),
-        lastModelCallStatus: expect.any(String),
-      });
+    const headerAuthed = await request(authedApp)
+      .get('/health/details')
+      .set('X-Health-Token', 'secret-telemetry-token-123');
+    expect(headerAuthed.status).toBe(200);
+    expect(headerAuthed.body).toMatchObject({
+      status: 'ok',
+      service: 'airwise-api',
+      geminiConfigured: expect.any(Boolean),
+      lastModelCallStatus: expect.any(String),
+    });
 
-      const bearerAuthed = await request(app)
-        .get('/health/details')
-        .set('Authorization', 'Bearer secret-telemetry-token-123');
-      expect(bearerAuthed.status).toBe(200);
-      expect(bearerAuthed.body.service).toBe('airwise-api');
-    } finally {
-      delete process.env.HEALTH_TOKEN;
-    }
+    const bearerAuthed = await request(authedApp)
+      .get('/health/details')
+      .set('Authorization', 'Bearer secret-telemetry-token-123');
+    expect(bearerAuthed.status).toBe(200);
+    expect(bearerAuthed.body.service).toBe('airwise-api');
   });
 
   it('returns matching locations for valid search queries and empty list when none match', async () => {

@@ -54,8 +54,8 @@ function buildFallbackContext(airQuality: AirQualityData, profile: UserProfile):
   return {
     locationLabel: `${airQuality.location.name}, ${airQuality.location.country}`,
     aqiText: aqi !== null ? String(aqi) : UNAVAILABLE_WORD[locale],
-    pmText: pm25 !== null ? `${pm25} µg/m³` : UNAVAILABLE_WORD[locale],
-    windText: wind !== null ? `${wind} km/h` : UNKNOWN_WORD[locale],
+    pmText: pm25 !== null ? `${String(pm25)} µg/m³` : UNAVAILABLE_WORD[locale],
+    windText: wind !== null ? `${String(wind)} km/h` : UNKNOWN_WORD[locale],
     categoryLabel: category.label[locale],
     categorySummary: category.summary[locale],
     bestWindowText: airQuality.bestOutdoorWindow
@@ -170,6 +170,7 @@ const CHAT_TEMPLATES: Record<Locale, ChatLocaleTemplate> = {
   },
 };
 
+/** Builds a grounded localized chat reply and medical disclaimer when Gemini is unavailable. */
 export function buildFallbackChatReply(
   message: string,
   airQuality: AirQualityData,

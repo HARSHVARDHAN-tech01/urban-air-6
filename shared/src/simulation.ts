@@ -1,5 +1,6 @@
 import type { AirQualityData } from './types.js';
 
+/** Demo telemetry override mode allowing rapid preview of severe smog or clear-sky conditions. */
 export type SimulationMode = 'live' | 'severe_smog' | 'clear_day';
 
 const SIMULATION_PRESETS: Record<

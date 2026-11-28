@@ -2,9 +2,12 @@ import { resolveEffectiveAqi } from './aqi.js';
 import { detectInversionRisk, type InversionRiskResult } from './inversion.js';
 import type { AirQualityData, HourlyPoint, UserProfile } from './types.js';
 
+/** Hourly outdoor activity classification derived from AQI, PM2.5, and household sensitivity. */
 export type HourlyRecommendation = 'safe' | 'caution' | 'mask' | 'indoor';
+/** Recommended window ventilation posture for an hourly forecast slot. */
 export type VentilationAdvice = 'open_15m' | 'brief_only' | 'keep_sealed';
 
+/** Enriched hourly forecast slot combining air quality, weather, inversion risk, and guidance. */
 export interface HourlyExposureSlot {
   time: string;
   hourLabel: string;

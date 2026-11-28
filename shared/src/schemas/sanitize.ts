@@ -68,8 +68,8 @@ export function prioritizeTipsByEfficiency(tips: ActionTip[]): ActionTip[] {
       const cleanId =
         sanitizeText(tip.id)
           .toLowerCase()
-          .replace(/[^a-z0-9-_]/g, '-') || `tip-${idx}`;
-      const uniqueId = seenIds.has(cleanId) ? `${cleanId}-${idx}` : cleanId;
+          .replace(/[^a-z0-9-_]/g, '-') || `tip-${String(idx)}`;
+      const uniqueId = seenIds.has(cleanId) ? `${cleanId}-${String(idx)}` : cleanId;
       seenIds.add(uniqueId);
       const score = Number(
         (IMPACT_WEIGHT[tip.impact_tier] / EFFORT_DIVISOR[tip.effort_level]).toFixed(2),
@@ -85,7 +85,7 @@ export function prioritizeTipsByEfficiency(tips: ActionTip[]): ActionTip[] {
       };
     })
     .sort((a, b) => {
-      const scoreDiff = (b.priority_score ?? 0) - (a.priority_score ?? 0);
+      const scoreDiff = b.priority_score - a.priority_score;
       return Math.abs(scoreDiff) > 0.05
         ? scoreDiff
         : COST_RANK[a.cost_level] - COST_RANK[b.cost_level];
@@ -94,7 +94,7 @@ export function prioritizeTipsByEfficiency(tips: ActionTip[]): ActionTip[] {
 
 function extractCandidateJson(rawText: string): unknown {
   const trimmed = rawText.trim();
-  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const fenceMatch = /```(?:json)?\s*([\s\S]*?)\s*```/i.exec(trimmed);
   const candidate = fenceMatch?.[1] ? fenceMatch[1].trim() : trimmed;
   const firstBrace = candidate.indexOf('{');
   const lastBrace = candidate.lastIndexOf('}');
@@ -122,7 +122,7 @@ function sanitizePeriod(
 
 function dedupeSectionTips(tips: ActionTip[], prefix: string, usedIds: Set<string>): ActionTip[] {
   return tips.map((tip, idx) => {
-    const id = usedIds.has(tip.id) ? `${prefix}-${tip.id}-${idx}` : tip.id;
+    const id = usedIds.has(tip.id) ? `${prefix}-${tip.id}-${String(idx)}` : tip.id;
     usedIds.add(id);
     return { ...tip, id };
   });

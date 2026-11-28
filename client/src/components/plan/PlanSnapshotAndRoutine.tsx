@@ -22,6 +22,7 @@ const PERIOD_ICONS = {
   evening: Sunset,
 } as const;
 
+/** Summary card highlighting plain-language AQI meaning, at-risk groups, and medical guardrail. */
 export function TodaySnapshotCard({
   t,
   snapshot,
@@ -127,6 +128,7 @@ function RoutinePeriodColumn({
   );
 }
 
+/** Three-period daily schedule card for morning, afternoon, and evening smog precautions. */
 export function RoutineSectionCard({
   t,
   routine,
@@ -138,7 +140,7 @@ export function RoutineSectionCard({
   adoptedIds: Set<string>;
   onToggleAdopt: (tipId: string) => void;
 }) {
-  const keys: Array<'morning' | 'afternoon' | 'evening'> = ['morning', 'afternoon', 'evening'];
+  const keys: ('morning' | 'afternoon' | 'evening')[] = ['morning', 'afternoon', 'evening'];
   return (
     <article className="surface-card p-5 sm:p-6">
       <h3 className="text-lg font-extrabold">{t.routineHeading}</h3>

@@ -40,6 +40,7 @@ function SectionFallback() {
   return <div className="surface-card mt-6 h-36 animate-pulse p-6" aria-busy="true" />;
 }
 
+/** Lazily loaded high-severity AQI alert banner wrapped in an appropriately sized Suspense fallback. */
 export function LazyEmergencyAdvisory({
   airQuality,
   locale,
@@ -81,6 +82,7 @@ interface DashboardSectionsProps {
   onSendMessage: (q: string) => Promise<void>;
 }
 
+/** Code-split container rendering profile, plan, calculators, impact explorer, and Q&A chat. */
 export function LazyDashboardSections(props: DashboardSectionsProps) {
   const { t, locale, profile, displayedAirQuality, plan, adoptedIdSet } = props;
   return (

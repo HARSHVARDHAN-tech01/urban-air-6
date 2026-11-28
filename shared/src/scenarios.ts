@@ -1,6 +1,7 @@
 import { DEFAULT_AIR_QUALITY } from './defaultAirQuality.js';
 import type { DemoScenario } from './types.js';
 
+/** Built-in household and city presets for rapid scenario walkthroughs and offline testing. */
 export const DEMO_SCENARIOS: readonly DemoScenario[] = [
   {
     id: 'delhi-family-asthma',

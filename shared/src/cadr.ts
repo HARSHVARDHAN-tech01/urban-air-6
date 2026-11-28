@@ -1,5 +1,6 @@
 import type { Locale } from './types.js';
 
+/** Room geometry and target air-change rate inputs for CADR clearance math. */
 export interface CadrInput {
   lengthFt: number;
   widthFt: number;
@@ -8,6 +9,7 @@ export interface CadrInput {
   purifierCadrCfm?: number;
 }
 
+/** Computed required CADR (CFM and m3/h) and particulate clearance decay times. */
 export interface CadrResult {
   volumeFt3: number;
   volumeM3: number;
@@ -19,6 +21,7 @@ export interface CadrResult {
   recommendedUnitCount: number;
 }
 
+/** Localized bill-of-materials entry for building a DIY Corsi-Rosenthal filter cube. */
 export interface CorsiMaterialItem {
   name: Record<Locale, string>;
   approxCostInr: number;
@@ -69,6 +72,7 @@ export function calculateCadrNeeds(input: CadrInput): CadrResult {
   };
 }
 
+/** DIY Corsi-Rosenthal cube components with localized labels and INR cost estimates. */
 export const CORSI_ROSENTHAL_MATERIALS: readonly CorsiMaterialItem[] = [
   {
     name: {

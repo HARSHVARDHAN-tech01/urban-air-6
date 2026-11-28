@@ -1,5 +1,6 @@
 import type { Locale } from './types.js';
 
+/** Identifier for neighborhood clean-air community pledges. */
 export type CommunityPledgeId =
   | 'carpool'
   | 'no_waste_burning'
@@ -7,6 +8,7 @@ export type CommunityPledgeId =
   | 'check_vulnerable_neighbors'
   | 'no_firecrackers';
 
+/** Localized neighborhood pledge item with estimated per-household daily pollutant impact. */
 export interface CommunityPledgeItem {
   id: CommunityPledgeId;
   co2SavedGramsPerDay: number;
@@ -15,6 +17,7 @@ export interface CommunityPledgeItem {
   impactNote: Record<Locale, string>;
 }
 
+/** Predefined community pledges displayed in the Community Hub organizer. */
 export const COMMUNITY_PLEDGES: readonly CommunityPledgeItem[] = [
   {
     id: 'carpool',
@@ -103,6 +106,7 @@ export const COMMUNITY_PLEDGES: readonly CommunityPledgeItem[] = [
   },
 ] as const;
 
+/** Aggregated daily CO2e and PM2.5 savings across participating households. */
 export interface CommunityPledgeTotals {
   pledgeCount: number;
   households: number;
@@ -110,6 +114,7 @@ export interface CommunityPledgeTotals {
   totalPm25AvertedGramsDay: number;
 }
 
+/** Sums daily community emissions and particulate savings scaled across households. */
 export function calculateCommunityPledgeTotals(
   selectedIds: readonly string[],
   participatingHouseholds = 1,

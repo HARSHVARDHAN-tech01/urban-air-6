@@ -22,6 +22,7 @@ const geocodeCache = new TtlCache<string, LocationResult[]>(60 * 60 * 1000, 200)
 const reverseCache = new TtlCache<string, LocationResult>(24 * 60 * 60 * 1000, 200);
 const airQualityCache = new TtlCache<string, AirQualityData>(10 * 60 * 1000, 150);
 
+/** Clears all in-memory Open-Meteo geocoding, reverse-lookup, and AQI caches. */
 export function clearOpenMeteoCache(): void {
   geocodeCache.clear();
   reverseCache.clear();
@@ -30,6 +31,10 @@ export function clearOpenMeteoCache(): void {
 
 function roundTenth(value: number | null | undefined): number | null {
   return typeof value === 'number' ? Math.round(value * 10) / 10 : null;
+}
+
+function nonEmpty(value: string | undefined): string | undefined {
+  return value !== undefined && value.length > 0 ? value : undefined;
 }
 
 /** Searches matching urban locations via Open-Meteo Geocoding with 60-minute TTL cache. */
@@ -43,7 +48,7 @@ export async function searchLocations(query: string): Promise<LocationResult[]> 
     id: item.id,
     name: item.name,
     admin1: item.admin1,
-    country: item.country || item.country_code || 'Unknown',
+    country: nonEmpty(item.country) ?? nonEmpty(item.country_code) ?? 'Unknown',
     countryCode: item.country_code,
     latitude: item.latitude,
     longitude: item.longitude,
@@ -76,7 +81,7 @@ export async function reverseGeocode(lat: number, lon: number): Promise<Location
     const resolved: LocationResult = {
       name: candidates.find((c): c is string => Boolean(c)) ?? fallback.name,
       admin1: addr.state,
-      country: addr.country || 'Unknown',
+      country: nonEmpty(addr.country) ?? 'Unknown',
       countryCode: addr.country_code?.toUpperCase(),
       latitude: lat,
       longitude: lon,
@@ -198,13 +203,13 @@ export async function fetchLiveAirQuality(
 
   const result: AirQualityData = {
     location: {
-      name: locationOverride?.name || `Location (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
+      name: nonEmpty(locationOverride?.name) ?? `Location (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
       admin1: locationOverride?.admin1,
-      country: locationOverride?.country || 'Coordinates',
+      country: nonEmpty(locationOverride?.country) ?? 'Coordinates',
       countryCode: locationOverride?.countryCode,
       latitude: lat,
       longitude: lon,
-      timezone: locationOverride?.timezone || aqRes.timezone,
+      timezone: nonEmpty(locationOverride?.timezone) ?? aqRes.timezone,
     },
     fetchedAt: new Date().toISOString(),
     isLive: true,

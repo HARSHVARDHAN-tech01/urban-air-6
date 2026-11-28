@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LocationResult } from '@airwise/shared';
 import { ApiRequestError, searchCities } from '../lib/api.js';
 
-type FailedAttempt = { mode: 'autocomplete' | 'submit'; query: string };
+interface FailedAttempt {
+  mode: 'autocomplete' | 'submit';
+  query: string;
+}
+/** Categorized UI state for failed or empty location search responses. */
 export type SearchErrorKind = 'unavailable' | 'not_found' | 'custom' | null;
 
 const FRIENDLY_UNAVAILABLE = 'Location service is temporarily unavailable. Please try again.';
@@ -25,15 +29,17 @@ function useDebouncedCityEffect(
       return;
     }
     const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      onBeforeFetch();
-      try {
-        onHits(await searchCities(trimmed, controller.signal));
-      } catch (err) {
-        if (!(err instanceof Error && err.name === 'AbortError')) onFailure(err, trimmed);
-      } finally {
-        onDone();
-      }
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        onBeforeFetch();
+        try {
+          onHits(await searchCities(trimmed, controller.signal));
+        } catch (err) {
+          if (!(err instanceof Error && err.name === 'AbortError')) onFailure(err, trimmed);
+        } finally {
+          onDone();
+        }
+      })();
     }, 300);
     return () => {
       window.clearTimeout(timer);
@@ -122,7 +128,9 @@ function useAutocompleteHandlers(query: string, core: ReturnType<typeof useSearc
     handleAutocompleteHits,
     handleAutocompleteFailure,
     handleBeforeFetch,
-    handleDone: useCallback(() => setIsSearching(false), [setIsSearching]),
+    handleDone: useCallback(() => {
+      setIsSearching(false);
+    }, [setIsSearching]),
   };
 }
 
@@ -152,7 +160,7 @@ function useCitySearchActions(query: string, core: ReturnType<typeof useSearchFe
 
   const retrySearch = useCallback(async (): Promise<LocationResult | null> => {
     const attempt = core.failedAttempt;
-    const retryQuery = attempt?.query || query.trim();
+    const retryQuery = attempt?.query.length ? attempt.query : query.trim();
     if (retryQuery.length < 2) return null;
     if (attempt?.mode === 'submit') return submitDirectLookup(retryQuery);
     core.setIsSearching(true);

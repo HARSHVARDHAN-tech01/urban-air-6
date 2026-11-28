@@ -4,6 +4,23 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const TYPED_SOURCE_FILES = [
+  'shared/src/**/*.ts',
+  'server/src/**/*.ts',
+  'client/src/**/*.{ts,tsx}',
+  'api/**/*.ts',
+];
+
+const strictTypeCheckedConfigs = tseslint.configs.strictTypeChecked.map((cfg) => ({
+  ...cfg,
+  files: TYPED_SOURCE_FILES,
+}));
+
+const stylisticTypeCheckedConfigs = tseslint.configs.stylisticTypeChecked.map((cfg) => ({
+  ...cfg,
+  files: TYPED_SOURCE_FILES,
+}));
+
 export default tseslint.config(
   {
     ignores: [
@@ -17,6 +34,8 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  ...strictTypeCheckedConfigs,
+  ...stylisticTypeCheckedConfigs,
   {
     files: ['**/*.{ts,tsx,js,mjs}'],
     rules: {
@@ -34,6 +53,35 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      eqeqeq: ['error', 'always'],
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+      ],
+    },
+  },
+  {
+    files: TYPED_SOURCE_FILES,
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      complexity: ['error', { max: 10 }],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+      'max-depth': ['error', { max: 3 }],
+      'max-params': ['error', { max: 4 }],
     },
   },
   {
@@ -129,16 +177,6 @@ export default tseslint.config(
           ],
         },
       ],
-    },
-  },
-  {
-    files: ['shared/src/**/*.ts', 'server/src/**/*.ts', 'client/src/**/*.{ts,tsx}', 'api/**/*.ts'],
-    rules: {
-      complexity: ['error', { max: 10 }],
-      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
-      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
-      'max-depth': ['error', { max: 3 }],
-      'max-params': ['error', { max: 4 }],
     },
   },
   {

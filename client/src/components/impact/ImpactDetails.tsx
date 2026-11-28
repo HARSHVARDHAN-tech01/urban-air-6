@@ -56,6 +56,7 @@ function ImpactTableDetails({ t, impact }: { t: TranslationBundle; impact: Impac
   );
 }
 
+/** Figure rendering side-by-side before/after SVG progress charts for PM2.5 and CO2e. */
 export function ImpactComparisonFigure({
   t,
   impact,
@@ -72,7 +73,7 @@ export function ImpactComparisonFigure({
         beforeValue={impact.baselineExposureUgDay}
         afterValue={impact.projectedExposureUgDay}
         unit="µg/day"
-        savingsBadge={`−${impact.exposureReductionPct}% (${impact.exposureAvoidedUgDay} µg)`}
+        savingsBadge={`−${String(impact.exposureReductionPct)}% (${String(impact.exposureAvoidedUgDay)} µg)`}
       />
       <ComparisonBarPair
         title={t.emissionsChartTitle}
@@ -81,7 +82,7 @@ export function ImpactComparisonFigure({
         beforeValue={impact.baselineCo2GramsDay}
         afterValue={impact.projectedCo2GramsDay}
         unit="g CO₂e/day"
-        savingsBadge={`−${impact.co2SavedGramsDay} g CO₂e/day`}
+        savingsBadge={`−${String(impact.co2SavedGramsDay)} g CO₂e/day`}
       />
       <figcaption className="text-xs text-muted">
         {t.estimateBadge}: Calculations compare your current household baseline against the actions
@@ -91,6 +92,7 @@ export function ImpactComparisonFigure({
   );
 }
 
+/** Expandable table twin and localized modeling assumption list for transparency and WCAG compliance. */
 export function ImpactDataDetails({
   t,
   locale,

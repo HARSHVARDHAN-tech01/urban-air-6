@@ -65,8 +65,10 @@ function HouseholdsSliderCard({
         min={1}
         max={100}
         value={households}
-        aria-valuetext={`${households} participating households`}
-        onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuetext={`${String(households)} participating households`}
+        onChange={(e) => {
+          onChange(Number(e.target.value));
+        }}
         className="mt-1 h-8 w-full cursor-pointer"
       />
     </div>
@@ -104,7 +106,9 @@ function PledgeSelectionColumn({
               key={pledge.id}
               type="button"
               aria-pressed={active}
-              onClick={() => onTogglePledge(pledge.id)}
+              onClick={() => {
+                onTogglePledge(pledge.id);
+              }}
               className={`flex min-h-[48px] w-full items-start gap-3 rounded-xl border p-3 text-start transition-colors ${
                 active
                   ? 'border-[var(--accent)] bg-[var(--accent)]/10'
@@ -169,7 +173,9 @@ function TotalsAndRwaChecklist({
                   <input
                     type="checkbox"
                     checked={done}
-                    onChange={() => onToggleRwa(key)}
+                    onChange={() => {
+                      onToggleRwa(key);
+                    }}
                     className="mt-0.5 h-4 w-4 shrink-0"
                   />
                   <span className={done ? 'line-through opacity-75' : ''}>{item[locale]}</span>

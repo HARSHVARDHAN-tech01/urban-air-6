@@ -15,7 +15,7 @@ AirWise is engineered so households across vision needs, assistive technologies,
   - Solid high-contrast accent pills (`bg-[var(--accent)] text-[var(--accent-contrast)]`), explicit `light-dark()` tokens, and verified `>= 4.5:1` AA contrast in **both** Light and Dark color schemes.
 - **Full 4-Language RTL Switching & Keyboard Support**:
   - `useLocale.ts` synchronizes `<html lang dir>` (`dir="rtl"` for Arabic), paired with CSS logical properties (`ps-`, `pe-`, `text-start`) across components.
-  - Skip-to-content link, visible focus outlines (`3px solid var(--focus-ring)`), `min-h-[44px]` touch targets, IME-safe chat submit (`keyCode === 229` & `isComposing`), and `prefers-reduced-motion` + `forced-colors` media queries (`client/src/styles/index.css`).
+  - Skip-to-content link, visible focus outlines (`3px solid var(--focus-ring)`), `min-h-[44px]` touch targets, IME-safe chat submit (`!e.nativeEvent.isComposing`), and `prefers-reduced-motion` + `forced-colors` media queries (`client/src/styles/index.css`).
 
 ## Live Captured Accessibility Audits
 
@@ -24,9 +24,9 @@ AirWise is engineered so households across vision needs, assistive technologies,
 **Real Chrome Audit Metrics** (Captured `2026-11-27T19:07:21.430Z`):
 
 - **Lighthouse Accessibility Score**: **100 / 100**
-- **Chromium `axe-core` WCAG 2.1 AA + `color-contrast`**: **0 violations** in Light mode and **0 violations** in Dark mode (`e2e/airwise.spec.ts`)
+- **Chromium `axe-core` WCAG 2.1 AA + `color-contrast`**: **0 violations** in Light mode and **0 violations** in Dark mode (`e2e/accessibilityAndRecovery.spec.ts`)
 - **Vitest `axe-core` Components & App Suites**: **0 violations** across **35** client tests
 
 <!-- EVIDENCE_ACCESSIBILITY:END -->
 
-See [docs/axe-summary.md](./docs/axe-summary.md) and [docs/lighthouse-summary.md](./docs/lighthouse-summary.md).
+See [docs/axe-summary.md](./axe-summary.md) and [docs/lighthouse-summary.md](./lighthouse-summary.md).

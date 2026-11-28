@@ -3,6 +3,7 @@ import type { LocationResult, TranslationBundle } from '@airwise/shared';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import type { useLocationSearch } from '../../hooks/useLocationSearch.js';
 
+/** Accessible listbox dropdown displaying geocoded city search matches. */
 export function LocationDropdownList({
   listboxId,
   label,
@@ -30,14 +31,16 @@ export function LocationDropdownList({
           : 'hover:bg-[var(--bg-subtle)]';
         return (
           <li
-            key={`${loc.id ?? loc.name}-${loc.latitude}-${loc.longitude}`}
-            id={`${listboxId}-opt-${idx}`}
+            key={`${String(loc.id ?? loc.name)}-${String(loc.latitude)}-${String(loc.longitude)}`}
+            id={`${listboxId}-opt-${String(idx)}`}
             role="option"
             aria-selected={isActive}
           >
             <button
               type="button"
-              onClick={() => onSelect(loc)}
+              onClick={() => {
+                onSelect(loc);
+              }}
               className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${itemClass}`}
             >
               <MapPin className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
@@ -70,7 +73,9 @@ function SearchCityInput({
 }) {
   const showDropdown = search.isOpen && search.results.length > 0;
   const activeDescendant =
-    search.isOpen && search.activeIndex >= 0 ? `${listboxId}-opt-${search.activeIndex}` : undefined;
+    search.isOpen && search.activeIndex >= 0
+      ? `${listboxId}-opt-${String(search.activeIndex)}`
+      : undefined;
   return (
     <div className="relative">
       <Search
@@ -82,8 +87,12 @@ function SearchCityInput({
         type="search"
         name="city"
         value={search.query}
-        onChange={(e) => search.setQuery(e.target.value)}
-        onFocus={() => search.results.length > 0 && search.setIsOpen(true)}
+        onChange={(e) => {
+          search.setQuery(e.target.value);
+        }}
+        onFocus={() => {
+          if (search.results.length > 0) search.setIsOpen(true);
+        }}
         onKeyDown={onKeyDown}
         placeholder={t.searchPlaceholder}
         autoComplete="off"
@@ -101,6 +110,7 @@ function SearchCityInput({
   );
 }
 
+/** Label, combobox input, and suggestion listbox wrapper for city lookup. */
 export function SearchComboboxField({
   inputId,
   listboxId,
@@ -142,6 +152,7 @@ export function SearchComboboxField({
   );
 }
 
+/** Search submit and browser geolocation trigger button group. */
 export function SearchActionButtons({
   t,
   canSubmit,
@@ -178,6 +189,7 @@ export function SearchActionButtons({
   );
 }
 
+/** Live-region inline error banner with retry button for failed city lookups. */
 export function SearchErrorBanner({
   error,
   canRetry,
@@ -215,6 +227,7 @@ export function SearchErrorBanner({
   );
 }
 
+/** Computes next keyboard selection index (`ArrowUp`/`ArrowDown`/`Escape`) in the listbox. */
 export function resolveDropdownKeyIndex(
   key: string,
   prev: number,

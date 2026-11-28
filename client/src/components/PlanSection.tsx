@@ -16,6 +16,7 @@ interface PlanSectionProps {
   onToggleAdopt: (tipId: string) => void;
 }
 
+/** Personalized daily routine, filterable indoor hacks, sustainable swaps, and RWA actions section. */
 export function PlanSection({ t, plan, isLoading, adoptedIds, onToggleAdopt }: PlanSectionProps) {
   const [costFilter, setCostFilter] = useState<'all' | CostLevel>('all');
 

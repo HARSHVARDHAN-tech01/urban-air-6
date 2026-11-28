@@ -132,6 +132,7 @@ const AR_COPY: FallbackLocaleCopy = {
   },
 };
 
+/** Builds the deterministic Arabic fallback action plan from live or offline context. */
 export function buildArFallbackPayload(ctx: FallbackContext): GeminiPlanPayload {
   return buildFallbackPayloadFromCopy(ctx, AR_COPY);
 }

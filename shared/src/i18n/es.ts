@@ -1,5 +1,6 @@
 import type { TranslationBundle } from './types.js';
 
+/** Complete Spanish UI translation bundle. */
 export const ES_TRANSLATIONS: TranslationBundle = {
   appName: 'AirWise',
   tagline: 'Asistente Urbano de Calidad del Aire y Bajas Emisiones',

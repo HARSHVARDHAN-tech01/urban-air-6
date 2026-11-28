@@ -28,7 +28,9 @@ export function SimulatorControls({ t, mode, onChangeMode }: SimulatorControlsPr
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => onChangeMode('severe_smog')}
+          onClick={() => {
+            onChangeMode('severe_smog');
+          }}
           aria-pressed={mode === 'severe_smog'}
           className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
             mode === 'severe_smog'
@@ -42,7 +44,9 @@ export function SimulatorControls({ t, mode, onChangeMode }: SimulatorControlsPr
 
         <button
           type="button"
-          onClick={() => onChangeMode('clear_day')}
+          onClick={() => {
+            onChangeMode('clear_day');
+          }}
           aria-pressed={mode === 'clear_day'}
           className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
             mode === 'clear_day'
@@ -57,7 +61,9 @@ export function SimulatorControls({ t, mode, onChangeMode }: SimulatorControlsPr
         {mode !== 'live' && (
           <button
             type="button"
-            onClick={() => onChangeMode('live')}
+            onClick={() => {
+              onChangeMode('live');
+            }}
             className="btn-secondary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

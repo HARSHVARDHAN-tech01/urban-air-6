@@ -70,6 +70,7 @@ function serializeUntrustedTelemetry(
     .join('\n\n');
 }
 
+/** Constructs the grounded system instruction enforcing safety and JSON rules for plan generation. */
 export function buildPlanSystemPrompt(locale: Locale): string {
   return [
     'You are AirWise, a practical, empathetic urban air-quality and low-emission lifestyle advisor.',
@@ -90,6 +91,7 @@ export function buildPlanSystemPrompt(locale: Locale): string {
   ].join('\n');
 }
 
+/** Formats delimited household profile and AQI telemetry into the user prompt for planning. */
 export function buildPlanUserPrompt(airQuality: AirQualityData, profile: UserProfile): string {
   const validProfile = UserProfileSchema.parse(profile);
   const category = getAqiCategory(airQuality.current.usAqi, airQuality.current.pm25);
@@ -100,6 +102,7 @@ export function buildPlanUserPrompt(airQuality: AirQualityData, profile: UserPro
   ].join('\n\n');
 }
 
+/** Constructs the grounded system instruction and snapshot context for follow-up Q&A chat. */
 export function buildChatSystemPrompt(
   locale: Locale,
   airQuality: AirQualityData,

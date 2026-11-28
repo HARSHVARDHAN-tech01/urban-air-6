@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import type { HealthSensitivity, TranslationBundle, UserProfile } from '@airwise/shared';
 import { Sparkles } from 'lucide-react';
 import { HouseholdRadioFieldset, SensitivityCheckboxFieldset } from './profile/ProfileFieldsets.js';
@@ -29,6 +29,7 @@ function toggleSensitivitySelection(
   return next.length > 0 ? next : ['none'];
 }
 
+/** Household composition, sensitivity, commute, ventilation, and budget personalization form. */
 export function ProfileForm({
   t,
   profile,
@@ -37,7 +38,7 @@ export function ProfileForm({
   isGenerating,
   disabled,
 }: ProfileFormProps) {
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSubmit();
   };
@@ -60,12 +61,12 @@ export function ProfileForm({
           <SensitivityCheckboxFieldset
             t={t}
             selected={profile.healthSensitivities}
-            onToggle={(item) =>
+            onToggle={(item) => {
               onChange({
                 ...profile,
                 healthSensitivities: toggleSensitivitySelection(profile.healthSensitivities, item),
-              })
-            }
+              });
+            }}
           />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">

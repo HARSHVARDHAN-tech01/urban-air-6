@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
+/** Zod validator for supported UI locale codes. */
 export const LocaleSchema = z.enum(['en', 'hi', 'es', 'ar']);
 
+/** Zod validator for household composition categories. */
 export const HouseholdTypeSchema = z.enum([
   'family_with_kids',
   'elderly_members',
@@ -10,12 +12,16 @@ export const HouseholdTypeSchema = z.enum([
   'community_rwa',
 ]);
 
+/** Zod validator for respiratory/cardiovascular household sensitivity flags. */
 export const HealthSensitivitySchema = z.enum(['asthma', 'allergies', 'respiratory_heart', 'none']);
 
+/** Zod validator for primary commute transport mode. */
 export const CommuteModeSchema = z.enum(['walk', 'bike', 'bus', 'metro', 'car', 'two_wheeler']);
 
+/** Zod validator for residential dwelling type. */
 export const DwellingTypeSchema = z.enum(['apartment', 'independent_house']);
 
+/** Zod validator for home window and draft ventilation profile. */
 export const VentilationTypeSchema = z.enum([
   'well_ventilated',
   'cross_breeze',
@@ -23,8 +29,10 @@ export const VentilationTypeSchema = z.enum([
   'sealed_ac',
 ]);
 
+/** Zod validator for household intervention budget preference. */
 export const BudgetLevelSchema = z.enum(['zero_cost', 'low', 'flexible']);
 
+/** Strict Zod validator for persisted and submitted household profile settings. */
 export const UserProfileSchema = z
   .object({
     householdType: HouseholdTypeSchema,

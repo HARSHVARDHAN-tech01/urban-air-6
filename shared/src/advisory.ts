@@ -1,6 +1,7 @@
 import { resolveEffectiveAqi } from './aqi.js';
 import type { AirQualityData, Locale } from './types.js';
 
+/** Localized emergency smog alert payload rendered inside an urgent alert banner. */
 export interface EmergencyAdvisoryData {
   active: boolean;
   severity: 'very_unhealthy' | 'hazardous';
@@ -34,10 +35,10 @@ export function buildEmergencyAdvisory(
     severity,
     aqi: aqiVal,
     headline: {
-      en: `Severe Air Quality Alert (US AQI ${aqiVal}): Stay indoors and protect sensitive groups`,
-      hi: `गंभीर वायु गुणवत्ता चेतावनी (US AQI ${aqiVal}): घर के अंदर रहें और संवेदनशील सदस्यों को बचाएं`,
-      es: `Alerta grave de calidad del aire (US AQI ${aqiVal}): Permanezca en interiores y proteja a grupos sensibles`,
-      ar: `تنبيه جودة هواء خطيرة (US AQI ${aqiVal}): ابقَ في الداخل واحمِ الفئات الحساسة`,
+      en: `Severe Air Quality Alert (US AQI ${String(aqiVal)}): Stay indoors and protect sensitive groups`,
+      hi: `गंभीर वायु गुणवत्ता चेतावनी (US AQI ${String(aqiVal)}): घर के अंदर रहें और संवेदनशील सदस्यों को बचाएं`,
+      es: `Alerta grave de calidad del aire (US AQI ${String(aqiVal)}): Permanezca en interiores y proteja a grupos sensibles`,
+      ar: `تنبيه جودة هواء خطيرة (US AQI ${String(aqiVal)}): ابقَ في الداخل واحمِ الفئات الحساسة`,
     },
     actions: {
       en: [

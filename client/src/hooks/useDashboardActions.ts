@@ -19,6 +19,7 @@ import type { useAirQuality } from './useAirQuality.js';
 import type { useChat } from './useChat.js';
 import type { usePlan } from './usePlan.js';
 
+/** Hydrates initial React dashboard state cleanly from persisted storage or defaults. */
 export function resolveInitialDashboardState(saved: PersistedState | null) {
   if (!saved) {
     return {
@@ -48,6 +49,7 @@ export function resolveInitialDashboardState(saved: PersistedState | null) {
   };
 }
 
+/** Synchronizes initial telemetry fetch on mount and persists state updates to localStorage. */
 export function useDashboardEffects(params: {
   hasSavedAq: boolean;
   loadAq: ReturnType<typeof useAirQuality>['loadLocationAirQuality'];
@@ -72,6 +74,7 @@ export function useDashboardEffects(params: {
   }, [persistedPayload]);
 }
 
+/** Dependency bundle passed into `useDashboardActions` from `useDashboardController`. */
 export interface ActionCtx {
   locale: Locale;
   setLocale: (loc: Locale) => void;
@@ -143,19 +146,10 @@ function useLocationPlanActions(ctx: ActionCtx) {
   return { refreshLocationAndPlan, handleSelectFreshLocation, handleSelectScenario };
 }
 
-export function useDashboardActions(ctx: ActionCtx) {
-  const locActions = useLocationPlanActions(ctx);
+function buildSimulationAndChatHandlers(ctx: ActionCtx) {
   const { runPlanGeneration, showError, setStatusAnnouncement } = ctx;
   return {
-    ...locActions,
-    handleLocaleChange(nextLocale: Locale) {
-      ctx.setLocale(nextLocale);
-      const updated = { ...ctx.profile, locale: nextLocale };
-      ctx.setProfile(updated);
-      if (ctx.displayedAirQuality)
-        void runPlanGeneration(ctx.displayedAirQuality, updated, showError, setStatusAnnouncement);
-    },
-    handleSimulationChange(mode: SimulationMode) {
+    handleSimulationChange: (mode: SimulationMode) => {
       ctx.setSimulationMode(mode);
       if (!ctx.airQuality) return;
       void import('@airwise/shared').then(({ applySimulationMode }) => {
@@ -169,29 +163,7 @@ export function useDashboardActions(ctx: ActionCtx) {
         );
       });
     },
-    handleTogglePledge: (id: string) =>
-      ctx.setSelectedPledges((prev) =>
-        prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
-      ),
-    handleResetSaved() {
-      clearPersistedState();
-      ctx.setRestoredBanner(false);
-      ctx.clearChat();
-      void import('@airwise/shared').then(({ DEMO_SCENARIOS }) => {
-        if (DEMO_SCENARIOS[0]) locActions.handleSelectScenario(DEMO_SCENARIOS[0]);
-      });
-    },
-    handleSubmitProfile() {
-      if (!ctx.displayedAirQuality) return;
-      ctx.setRestoredBanner(false);
-      void runPlanGeneration(
-        ctx.displayedAirQuality,
-        { ...ctx.profile, locale: ctx.locale },
-        showError,
-        setStatusAnnouncement,
-      );
-    },
-    async handleSendChat(question: string) {
+    handleSendChat: async (question: string) => {
       if (!ctx.displayedAirQuality) return;
       await ctx.submitQuestion({
         question,
@@ -200,6 +172,46 @@ export function useDashboardActions(ctx: ActionCtx) {
         plan: ctx.plan,
         onError: showError,
       });
+    },
+  };
+}
+
+/** Builds memoized dashboard action handlers for locale, simulation, pledges, profile, and chat. */
+export function useDashboardActions(ctx: ActionCtx) {
+  const locActions = useLocationPlanActions(ctx);
+  const { runPlanGeneration, showError, setStatusAnnouncement } = ctx;
+  return {
+    ...locActions,
+    ...buildSimulationAndChatHandlers(ctx),
+    handleLocaleChange: (nextLocale: Locale) => {
+      ctx.setLocale(nextLocale);
+      const updated = { ...ctx.profile, locale: nextLocale };
+      ctx.setProfile(updated);
+      if (ctx.displayedAirQuality)
+        void runPlanGeneration(ctx.displayedAirQuality, updated, showError, setStatusAnnouncement);
+    },
+    handleTogglePledge: (id: string) => {
+      ctx.setSelectedPledges((prev) =>
+        prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
+      );
+    },
+    handleResetSaved: () => {
+      clearPersistedState();
+      ctx.setRestoredBanner(false);
+      ctx.clearChat();
+      void import('@airwise/shared').then(({ DEMO_SCENARIOS }) => {
+        if (DEMO_SCENARIOS[0]) locActions.handleSelectScenario(DEMO_SCENARIOS[0]);
+      });
+    },
+    handleSubmitProfile: () => {
+      if (!ctx.displayedAirQuality) return;
+      ctx.setRestoredBanner(false);
+      void runPlanGeneration(
+        ctx.displayedAirQuality,
+        { ...ctx.profile, locale: ctx.locale },
+        showError,
+        setStatusAnnouncement,
+      );
     },
   };
 }

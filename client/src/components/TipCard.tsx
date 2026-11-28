@@ -64,6 +64,7 @@ function AdoptToggleButton({
   );
 }
 
+/** Actionable intervention card displaying cost/effort badges, rationale, and adoption toggle. */
 export function TipCard({ tip, t, isAdopted, onToggleAdopt }: TipCardProps) {
   const cardSurface = isAdopted
     ? 'border-[var(--accent)] bg-[var(--accent)]/8 shadow-sm'
@@ -99,7 +100,13 @@ export function TipCard({ tip, t, isAdopted, onToggleAdopt }: TipCardProps) {
       </div>
 
       <div className="mt-3 pt-1">
-        <AdoptToggleButton t={t} isAdopted={isAdopted} onClick={() => onToggleAdopt(tip.id)} />
+        <AdoptToggleButton
+          t={t}
+          isAdopted={isAdopted}
+          onClick={() => {
+            onToggleAdopt(tip.id);
+          }}
+        />
       </div>
     </article>
   );

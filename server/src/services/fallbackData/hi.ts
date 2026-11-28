@@ -128,6 +128,7 @@ const HI_COPY: FallbackLocaleCopy = {
   },
 };
 
+/** Builds the deterministic Hindi fallback action plan from live or offline context. */
 export function buildHiFallbackPayload(ctx: FallbackContext): GeminiPlanPayload {
   return buildFallbackPayloadFromCopy(ctx, HI_COPY);
 }

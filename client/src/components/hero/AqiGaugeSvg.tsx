@@ -29,7 +29,7 @@ function GaugeArcsAndNeedle({ aqi }: { aqi: number | null }) {
         return (
           <path
             key={seg.start}
-            d={`M ${p1.x} ${p1.y} A ${RADIUS} ${RADIUS} 0 0 1 ${p2.x} ${p2.y}`}
+            d={`M ${String(p1.x)} ${String(p1.y)} A ${String(RADIUS)} ${String(RADIUS)} 0 0 1 ${String(p2.x)} ${String(p2.y)}`}
             fill="none"
             stroke={seg.color}
             strokeWidth="18"
@@ -38,7 +38,7 @@ function GaugeArcsAndNeedle({ aqi }: { aqi: number | null }) {
         );
       })}
       {aqi !== null && (
-        <g transform={`translate(${CX}, ${CY}) rotate(${angleDeg})`}>
+        <g transform={`translate(${String(CX)}, ${String(CY)}) rotate(${String(angleDeg)})`}>
           <line
             x1="0"
             y1="0"
@@ -65,7 +65,7 @@ export function AqiGaugeSvg({
   categoryLabel: string;
   symbol: string;
 }) {
-  const ariaTitle = `US AQI ${aqi ?? 'unavailable'} — ${categoryLabel}`;
+  const ariaTitle = `US AQI ${aqi !== null ? String(aqi) : 'unavailable'} — ${categoryLabel}`;
   return (
     <svg
       viewBox="0 0 280 154"
@@ -95,6 +95,7 @@ export function AqiGaugeSvg({
   );
 }
 
+/** Six-band EPA AQI legend mapping category numbers, geometric symbols, and score ranges. */
 export function AqiScaleLegend({ activeBand }: { activeBand: AqiCategoryInfo['band'] }) {
   return (
     <div className="mt-4 grid w-full grid-cols-3 gap-1.5 text-[11px] sm:grid-cols-6">

@@ -13,6 +13,7 @@ interface DemoScenariosProps {
   onSelectScenario: (scenario: DemoScenario) => void;
 }
 
+/** Interactive preset scenario cards allowing one-click testing across households and smog levels. */
 export function DemoScenarios({
   t,
   locale,
@@ -38,7 +39,9 @@ export function DemoScenarios({
             <button
               key={scenario.id}
               type="button"
-              onClick={() => onSelectScenario(scenario)}
+              onClick={() => {
+                onSelectScenario(scenario);
+              }}
               aria-pressed={isSelected}
               className={`min-h-[48px] rounded-xl border p-3 text-left transition-all ${
                 isSelected

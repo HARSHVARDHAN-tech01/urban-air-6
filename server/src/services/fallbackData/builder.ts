@@ -5,6 +5,7 @@ export type { FallbackContext, FallbackLocaleCopy };
 
 type TemplateVars = Record<string, string>;
 
+/** Substitutes `{key}` placeholders in localized fallback templates with telemetry strings. */
 export function interpolateTemplate(template: string, vars: TemplateVars): string {
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, key: string) => vars[key] ?? '');
 }
@@ -56,7 +57,7 @@ function buildMorningPeriod(
   return {
     period: 'morning' as const,
     time_window: copy.morningWindow,
-    outdoor_safety: (ctx.isModerateOrBetter ? 'caution' : 'avoid') as 'caution' | 'avoid',
+    outdoor_safety: ctx.isModerateOrBetter ? ('caution' as const) : ('avoid' as const),
     mask_guidance: ctx.isSevere ? copy.morningMaskSevere : copy.morningMaskDefault,
     route_and_commute: exposed ? copy.routeTwoWheelerOrWalk : copy.routeVehicle,
     tips: [
@@ -82,7 +83,7 @@ function buildAfternoonPeriod(
   return {
     period: 'afternoon' as const,
     time_window: ctx.bestWindowText,
-    outdoor_safety: (ctx.isSevere ? 'limit' : 'safe') as 'limit' | 'safe',
+    outdoor_safety: ctx.isSevere ? ('limit' as const) : ('safe' as const),
     mask_guidance:
       ctx.hasSensitiveMember || ctx.isSevere
         ? copy.afternoonMaskSensitiveOrSevere
@@ -111,7 +112,7 @@ function buildEveningPeriod(
   return {
     period: 'evening' as const,
     time_window: copy.eveningWindow,
-    outdoor_safety: (ctx.isModerateOrBetter ? 'caution' : 'avoid') as 'caution' | 'avoid',
+    outdoor_safety: ctx.isModerateOrBetter ? ('caution' as const) : ('avoid' as const),
     mask_guidance: copy.eveningMask,
     route_and_commute: copy.eveningRoute,
     tips: [

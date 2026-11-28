@@ -1,5 +1,6 @@
+/** Open-Meteo geocoding search payload shape. */
 export interface GeocodingApiResponse {
-  results?: Array<{
+  results?: {
     id: number;
     name: string;
     admin1?: string;
@@ -8,9 +9,10 @@ export interface GeocodingApiResponse {
     latitude: number;
     longitude: number;
     timezone?: string;
-  }>;
+  }[];
 }
 
+/** Open-Meteo air quality current and hourly forecast payload shape. */
 export interface AirQualityApiResponse {
   timezone?: string;
   current?: {
@@ -24,11 +26,12 @@ export interface AirQualityApiResponse {
   };
   hourly?: {
     time?: string[];
-    pm2_5?: Array<number | null>;
-    us_aqi?: Array<number | null>;
+    pm2_5?: (number | null)[];
+    us_aqi?: (number | null)[];
   };
 }
 
+/** Open-Meteo weather current and hourly forecast payload shape. */
 export interface WeatherApiResponse {
   current?: {
     temperature_2m?: number | null;
@@ -37,11 +40,12 @@ export interface WeatherApiResponse {
   };
   hourly?: {
     time?: string[];
-    temperature_2m?: Array<number | null>;
-    wind_speed_10m?: Array<number | null>;
+    temperature_2m?: (number | null)[];
+    wind_speed_10m?: (number | null)[];
   };
 }
 
+/** OpenStreetMap Nominatim reverse-geocoding response payload shape. */
 export interface NominatimReverseResponse {
   address?: {
     city?: string;
@@ -76,6 +80,7 @@ const NETWORK_ERROR_CODES = new Set([
 
 const UPSTREAM_ERROR_NAMES = new Set(['AbortError', 'TimeoutError', 'FetchError']);
 
+/** Classified upstream HTTP or transport failure mapped cleanly by API middleware. */
 export class UpstreamError extends Error {
   readonly statusCode?: number;
 
@@ -125,14 +130,19 @@ async function fetchJsonOnce<T>(
   host: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, UPSTREAM_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       headers: { Accept: 'application/json', ...headers },
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new UpstreamError(`Upstream HTTP ${response.status} from ${host}`, response.status);
+      throw new UpstreamError(
+        `Upstream HTTP ${String(response.status)} from ${host}`,
+        response.status,
+      );
     }
     return (await response.json()) as T;
   } finally {
@@ -167,6 +177,7 @@ async function fetchJsonWithRetry<T>(
   throw toUpstreamError(lastError, host);
 }
 
+/** Fetches candidate city matches from Open-Meteo Geocoding API. */
 export async function fetchGeocodingRaw(query: string): Promise<GeocodingApiResponse> {
   const url = new URL(OPEN_METEO_GEOCODING_URL);
   url.searchParams.set('name', query);
@@ -176,6 +187,7 @@ export async function fetchGeocodingRaw(query: string): Promise<GeocodingApiResp
   return fetchJsonWithRetry<GeocodingApiResponse>(url.toString());
 }
 
+/** Fetches current and 48-hour pollutant forecasts from Open-Meteo Air Quality API. */
 export async function fetchAirQualityRaw(lat: number, lon: number): Promise<AirQualityApiResponse> {
   const url = new URL(OPEN_METEO_AQ_URL);
   url.searchParams.set('latitude', String(lat));
@@ -187,6 +199,7 @@ export async function fetchAirQualityRaw(lat: number, lon: number): Promise<AirQ
   return fetchJsonWithRetry<AirQualityApiResponse>(url.toString());
 }
 
+/** Fetches current and 48-hour meteorological data from Open-Meteo Forecast API. */
 export async function fetchWeatherRaw(lat: number, lon: number): Promise<WeatherApiResponse> {
   const url = new URL(OPEN_METEO_WEATHER_URL);
   url.searchParams.set('latitude', String(lat));
@@ -198,6 +211,7 @@ export async function fetchWeatherRaw(lat: number, lon: number): Promise<Weather
   return fetchJsonWithRetry<WeatherApiResponse>(url.toString());
 }
 
+/** Fetches nearest administrative place name for coordinates via Nominatim. */
 export async function fetchReverseGeocodeRaw(
   lat: number,
   lon: number,

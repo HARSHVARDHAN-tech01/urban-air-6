@@ -309,13 +309,27 @@ describe('Express API Security, Validation, and Error Handling', () => {
     expect(res500.statusCode).toBe(500);
 
     const resCustom = makeRes();
-    errorHandler(
-      new HttpError(418, 'Teapot', 'TEAPOT', { hint: true }),
-      {} as never,
-      resCustom as never,
-      vi.fn(),
-    );
+    const causeErr = new Error('upstream cause');
+    const teapot = new HttpError(418, 'Teapot', 'TEAPOT', { hint: true });
+    expect(teapot.details).toEqual({ hint: true });
+    const withCause = new HttpError(502, 'Gateway fail', 'GATEWAY_ERROR', {
+      details: { upstream: 'open-meteo' },
+      cause: causeErr,
+    });
+    expect(withCause.cause).toBe(causeErr);
+
+    errorHandler(teapot, {} as never, resCustom as never, vi.fn());
     expect(resCustom.statusCode).toBe(418);
+    expect(resCustom.body).toEqual({ error: 'Teapot', code: 'TEAPOT', details: { hint: true } });
+
+    const resWithCause = makeRes();
+    errorHandler(withCause, {} as never, resWithCause as never, vi.fn());
+    expect(resWithCause.statusCode).toBe(502);
+    expect(resWithCause.body).toEqual({
+      error: 'Gateway fail',
+      code: 'GATEWAY_ERROR',
+      details: { upstream: 'open-meteo' },
+    });
   });
 });
 

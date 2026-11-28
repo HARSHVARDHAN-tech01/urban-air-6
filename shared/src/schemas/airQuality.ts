@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LocationResultSchema } from './location.js';
 
+/** Zod validator for normalized air quality and meteorological payloads. */
 export const AirQualityDataSchema = z.object({
   location: LocationResultSchema,
   fetchedAt: z.string().min(1),

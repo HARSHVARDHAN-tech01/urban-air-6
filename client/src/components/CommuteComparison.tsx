@@ -75,7 +75,7 @@ function CommuteBarsSvg({
           viewBox="0 0 540 185"
           className="w-full"
           role="img"
-          aria-label={`Commute inhaled PM2.5 dose comparison across 6 modes for ${distanceKm * 2} km round trip. Lowest inhaled dose: ${t.commuteOptions[lowestDoseMode.mode]} at ${lowestDoseMode.inhaledPm25Ug} µg.`}
+          aria-label={`Commute inhaled PM2.5 dose comparison across 6 modes for ${String(distanceKm * 2)} km round trip. Lowest inhaled dose: ${t.commuteOptions[lowestDoseMode.mode] ?? lowestDoseMode.mode} at ${String(lowestDoseMode.inhaledPm25Ug)} µg.`}
         >
           <title>{t.commuteCompareTitle}</title>
           {rows.map((row, idx) => (

@@ -39,7 +39,9 @@ function DimensionInput({
         min={min}
         max={max}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value) || fallback)}
+        onChange={(e) => {
+          onChange(Number(e.target.value) || fallback);
+        }}
         className="min-h-[44px] w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm tabular-nums"
       />
     </div>
@@ -101,8 +103,10 @@ function AchAndPurifierRow({
           max={6}
           step={1}
           value={targetAch}
-          aria-valuetext={`${targetAch} air changes per hour`}
-          onChange={(e) => onAchChange(Number(e.target.value))}
+          aria-valuetext={`${String(targetAch)} air changes per hour`}
+          onChange={(e) => {
+            onAchChange(Number(e.target.value));
+          }}
           className="h-8 w-full cursor-pointer"
         />
       </div>
@@ -117,7 +121,9 @@ function AchAndPurifierRow({
           max={800}
           step={10}
           value={purifierCadrCfm}
-          onChange={(e) => onPurifierChange(Number(e.target.value) || 150)}
+          onChange={(e) => {
+            onPurifierChange(Number(e.target.value) || 150);
+          }}
           className="min-h-[44px] w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm tabular-nums"
         />
       </div>
@@ -133,8 +139,9 @@ function CadrCalculatorPanel({ t }: { t: TranslationBundle }) {
     () => calculateCadrNeeds({ ...dims, targetAch, purifierCadrCfm }),
     [dims, targetAch, purifierCadrCfm],
   );
-  const updateDim = (key: 'lengthFt' | 'widthFt' | 'heightFt') => (val: number) =>
+  const updateDim = (key: 'lengthFt' | 'widthFt' | 'heightFt') => (val: number) => {
     setDims((prev) => ({ ...prev, [key]: val }));
+  };
 
   return (
     <div className="surface-subtle space-y-4 p-4 lg:col-span-6">

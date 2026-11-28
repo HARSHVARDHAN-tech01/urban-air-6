@@ -9,9 +9,10 @@ import { Clock, Droplets, Thermometer, Wind } from 'lucide-react';
 
 function formatMetric(value: number | null | undefined, unit: string): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return `${value} ${unit}`.trim();
+  return `${String(value)} ${unit}`.trim();
 }
 
+/** Responsive grid rendering PM2.5, PM10, NO2, O3, wind speed, and relative humidity metrics. */
 export function PollutantMetricsGrid({
   t,
   current,
@@ -71,6 +72,7 @@ export function PollutantMetricsGrid({
   );
 }
 
+/** Highlight card presenting today's lowest-exposure outdoor and ventilation window. */
 export function BestWindowCallout({
   t,
   windowData,
@@ -101,6 +103,7 @@ export function BestWindowCallout({
   );
 }
 
+/** Accessible 24-hour PM2.5 SVG sparkline paired with a screen-reader HTML data table. */
 export function TrendSparkline({ hourly }: { hourly: HourlyPoint[] }) {
   const maxHourlyPm = Math.max(40, ...hourly.map((h) => h.pm25 ?? 0));
   const slice = hourly.slice(0, 24);
@@ -110,10 +113,10 @@ export function TrendSparkline({ hourly }: { hourly: HourlyPoint[] }) {
         24h PM2.5 Trend (µg/m³)
       </figcaption>
       <svg
-        viewBox={`0 0 ${slice.length * 14} 52`}
+        viewBox={`0 0 ${String(slice.length * 14)} 52`}
         className="h-14 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/40 p-1.5"
         role="img"
-        aria-label={`Hourly PM2.5 forecast across ${slice.length} hours, peaking near ${Math.round(maxHourlyPm)} µg/m³`}
+        aria-label={`Hourly PM2.5 forecast across ${String(slice.length)} hours, peaking near ${String(Math.round(maxHourlyPm))} µg/m³`}
       >
         <title>24-hour PM2.5 trend</title>
         {slice.map((pt, idx) => {
@@ -129,7 +132,7 @@ export function TrendSparkline({ hourly }: { hourly: HourlyPoint[] }) {
               rx={2}
               fill={barCat.hexColor}
             >
-              <title>{`${pt.time.slice(11, 16) || pt.time}: ${pt.pm25 ?? '—'} µg/m³`}</title>
+              <title>{`${pt.time.slice(11, 16) || pt.time}: ${pt.pm25 !== null ? String(pt.pm25) : '—'} µg/m³`}</title>
             </rect>
           );
         })}

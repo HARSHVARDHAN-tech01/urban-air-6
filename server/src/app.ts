@@ -1,23 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import cors from 'cors';
-import express from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { config, type ServerConfig } from './config.js';
+import { getConfig, type ServerConfig } from './config.js';
 import { HttpError, createErrorHandler } from './middleware/errorHandler.js';
-import { apiRateLimiter, healthRateLimiter } from './middleware/rateLimit.js';
-import { airQualityRouter } from './routes/airQuality.js';
-import { chatRouter } from './routes/chat.js';
-import { healthRouter } from './routes/health.js';
-import { locationsRouter } from './routes/locations.js';
-import { planRouter } from './routes/plan.js';
-
-const moduleDir =
-  typeof import.meta.url === 'string' && import.meta.url.length > 0
-    ? path.dirname(fileURLToPath(import.meta.url))
-    : process.cwd();
+import { createRateLimiters } from './middleware/rateLimit.js';
+import { createAirQualityRouter } from './routes/airQuality.js';
+import { createChatRouter } from './routes/chat.js';
+import { createHealthRouter } from './routes/health.js';
+import { createLocationsRouter } from './routes/locations.js';
+import { createPlanRouter } from './routes/plan.js';
+import { repoRoot } from './utils/paths.js';
 
 function buildHelmetMiddleware(isProd: boolean) {
   return helmet({
@@ -42,7 +37,7 @@ function buildHelmetMiddleware(isProd: boolean) {
   });
 }
 
-function buildCorsMiddleware(allowedOrigins: string[]) {
+function buildCorsMiddleware(allowedOrigins: readonly string[]) {
   return cors({
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) {
@@ -65,21 +60,22 @@ function setNoStoreHeaders(
   next();
 }
 
-function mountApiRoutes(app: express.Express): void {
-  app.use('/health', setNoStoreHeaders, healthRateLimiter, healthRouter);
+function mountApiRoutes(app: Express, appConfig: ServerConfig): void {
+  const limiters = createRateLimiters(appConfig);
+  app.use('/health', setNoStoreHeaders, limiters.healthRateLimiter, createHealthRouter(appConfig));
 
-  app.use('/api', setNoStoreHeaders, apiRateLimiter);
-  app.use('/api/locations', locationsRouter);
-  app.use('/api/air-quality', airQualityRouter);
-  app.use('/api/plan', planRouter);
-  app.use('/api/chat', chatRouter);
+  app.use('/api', setNoStoreHeaders, limiters.apiRateLimiter);
+  app.use('/api/locations', createLocationsRouter());
+  app.use('/api/air-quality', createAirQualityRouter());
+  app.use('/api/plan', createPlanRouter(limiters.aiRateLimiter, appConfig));
+  app.use('/api/chat', createChatRouter(limiters.aiRateLimiter, appConfig));
   app.use('/api', (_req, _res, next) => {
     next(new HttpError(404, 'API endpoint not found.', 'NOT_FOUND'));
   });
 }
 
-function mountStaticClient(app: express.Express): void {
-  const clientDistDir = path.resolve(moduleDir, '../../client/dist');
+function mountStaticClient(app: Express): void {
+  const clientDistDir = path.join(repoRoot, 'client/dist');
   const indexHtmlPath = path.join(clientDistDir, 'index.html');
   if (!fs.existsSync(indexHtmlPath)) return;
 
@@ -107,7 +103,7 @@ function mountStaticClient(app: express.Express): void {
 }
 
 /** Creates and configures the Express application with security headers, API routes, and static hosting. */
-export function createApp(appConfig: ServerConfig = config) {
+export function createApp(appConfig: ServerConfig = getConfig()): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -123,7 +119,7 @@ export function createApp(appConfig: ServerConfig = config) {
   app.use(buildCorsMiddleware(appConfig.corsOrigins));
   app.use(express.json({ limit: '256kb' }));
 
-  mountApiRoutes(app);
+  mountApiRoutes(app, appConfig);
   mountStaticClient(app);
   app.use(createErrorHandler(appConfig));
 

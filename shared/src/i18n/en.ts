@@ -1,5 +1,6 @@
 import type { TranslationBundle } from './types.js';
 
+/** Default English UI translation bundle loaded with the critical path. */
 export const EN_TRANSLATIONS: TranslationBundle = {
   appName: 'AirWise',
   tagline: 'Urban Air Quality & Low-Emission Assistant',

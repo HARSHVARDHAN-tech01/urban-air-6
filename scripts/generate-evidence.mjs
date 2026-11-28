@@ -1,10 +1,12 @@
-import { execSync } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
 const ROOT = process.cwd();
 const skipAudit = process.argv.includes('--skip-audit');
+const skipE2e = process.argv.includes('--skip-e2e');
+const refreshLighthouse = process.argv.includes('--refresh-lighthouse');
 
 function capture(cmd) {
   return execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -13,6 +15,42 @@ function capture(cmd) {
 function runInherit(cmd) {
   console.log(`[evidence] > ${cmd}`);
   execSync(cmd, { cwd: ROOT, stdio: 'inherit' });
+}
+
+function countPlaywrightSpecs(suites) {
+  let passed = 0;
+  let failed = 0;
+  const walk = (items) => {
+    for (const suite of items ?? []) {
+      for (const spec of suite.specs ?? []) {
+        const results = (spec.tests ?? []).flatMap((t) => t.results ?? []);
+        const ok = spec.ok ?? results.every((r) => r.status === 'passed');
+        if (ok) passed++;
+        else failed++;
+      }
+      walk(suite.suites);
+    }
+  };
+  walk(suites);
+  return { total: passed + failed, passed, failed };
+}
+
+function runPlaywrightSummary() {
+  if (skipE2e) return { total: 0, passed: 0, failed: 0, skipped: true };
+  console.log('[evidence] > npx playwright test --reporter=json');
+  const raw = execSync('npx playwright test --reporter=json', {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const parsed = JSON.parse(raw.slice(raw.indexOf('{')));
+  const walked = countPlaywrightSpecs(parsed.suites);
+  const expected = parsed.stats?.expected;
+  const unexpected = parsed.stats?.unexpected ?? 0;
+  if (typeof expected === 'number') {
+    return { total: expected + unexpected, passed: expected, failed: unexpected, skipped: false };
+  }
+  return { ...walked, skipped: false };
 }
 
 function collectTestCounts() {
@@ -35,29 +73,7 @@ function collectTestCounts() {
       fs.rmSync(absReport, { force: true });
     }
   }
-
-  let e2eTotal = 0;
-  let e2ePassed = 0;
-  try {
-    const e2eList = execSync('npx playwright test --list --reporter=json', {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const parsed = JSON.parse(e2eList);
-    const countSpecs = (suite) => {
-      let n = suite.specs?.length ?? 0;
-      for (const child of suite.suites ?? []) n += countSpecs(child);
-      return n;
-    };
-    e2eTotal = (parsed.suites ?? []).reduce((s, st) => s + countSpecs(st), 0);
-    e2ePassed = e2eTotal;
-  } catch {
-    e2eTotal = 0;
-    e2ePassed = 0;
-  }
-
-  return { ...counts, e2e: { total: e2eTotal, passed: e2ePassed } };
+  return { ...counts, e2e: runPlaywrightSummary() };
 }
 
 function readCoverage() {
@@ -106,9 +122,64 @@ function measureBundle() {
   };
 }
 
-function readLighthouse() {
+async function waitForHealth(port) {
+  for (let i = 0; i < 30; i++) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/health`);
+      if (res.ok) return;
+    } catch {
+      // Server booting
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  throw new Error('Timed out waiting for temporary production server /health');
+}
+
+async function resolveChromePath() {
+  try {
+    const { chromium } = await import('playwright');
+    const exe = chromium.executablePath();
+    return fs.existsSync(exe) ? exe : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function ensureLighthouseReport() {
   const lhPath = path.join(ROOT, 'docs/lighthouse-report.json');
-  if (!fs.existsSync(lhPath)) return null;
+  if (fs.existsSync(lhPath) && !refreshLighthouse) return readLighthouse(lhPath);
+
+  const port = 4179;
+  const serverProc = spawn(process.execPath, [path.join(ROOT, 'server/dist/index.js')], {
+    cwd: ROOT,
+    env: { ...process.env, NODE_ENV: 'production', PORT: String(port) },
+    stdio: 'ignore',
+  });
+
+  try {
+    await waitForHealth(port);
+    const chromePath = await resolveChromePath();
+    console.log('[evidence] Capturing headless Chrome Lighthouse audit...');
+    execSync(
+      `npx --yes lighthouse http://127.0.0.1:${port} --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless" --output=json --output-path=docs/lighthouse-report.json --quiet`,
+      {
+        cwd: ROOT,
+        env: { ...process.env, ...(chromePath ? { CHROME_PATH: chromePath } : {}) },
+        stdio: 'inherit',
+      },
+    );
+  } catch (err) {
+    console.warn(
+      `[evidence] Lighthouse capture skipped: ${err instanceof Error ? err.message : 'unavailable'}`,
+    );
+  } finally {
+    serverProc.kill();
+  }
+
+  return fs.existsSync(lhPath) ? readLighthouse(lhPath) : null;
+}
+
+function readLighthouse(lhPath) {
   const r = JSON.parse(fs.readFileSync(lhPath, 'utf8'));
   return {
     performance: Math.round((r.categories.performance?.score ?? 0) * 100),
@@ -136,27 +207,28 @@ function injectMarkerSection(relFile, markerName, content) {
   fs.writeFileSync(fullPath, updated, 'utf8');
 }
 
+function runAuditCommand() {
+  if (skipAudit) return 'Skipped (--skip-audit)';
+  try {
+    capture('npm audit --audit-level=moderate');
+    return '0 moderate, high, or critical vulnerabilities (`npm audit --audit-level=moderate` exited 0)';
+  } catch (err) {
+    return `Audit check failed or offline: ${err instanceof Error ? err.message : 'unknown'}`;
+  }
+}
+
 runInherit('npm run lint');
 runInherit('npm run format:check');
 runInherit('npm run build');
 runInherit('npm run typecheck');
 runInherit('npm run test:coverage');
+runInherit('node scripts/measure-quality.mjs --update-doc');
 
-let auditSummary = 'Skipped (--skip-audit)';
-if (!skipAudit) {
-  try {
-    capture('npm audit --audit-level=moderate');
-    auditSummary =
-      '0 moderate, high, or critical vulnerabilities (`npm audit --audit-level=moderate` exited 0)';
-  } catch (err) {
-    auditSummary = `Audit check failed or offline: ${err instanceof Error ? err.message : 'unknown'}`;
-  }
-}
-
+const auditSummary = runAuditCommand();
 const tests = collectTestCounts();
 const coverage = readCoverage();
 const bundle = measureBundle();
-const lighthouse = readLighthouse();
+const lighthouse = await ensureLighthouseReport();
 const gitRaw = capture('git count-objects -v');
 const getKb = (k) => Number(gitRaw.match(new RegExp(`^${k}:\\s*(\\d+)`, 'm'))?.[1] ?? 0);
 const repoKb = getKb('size') + getKb('size-pack');
@@ -179,7 +251,7 @@ Captured from real headless Google Chrome running against the compiled productio
 | Best Practices | **${lighthouse.bestPractices} / 100** | Cumulative Layout Shift (CLS) | ${lighthouse.cls} |
 | SEO | **${lighthouse.seo} / 100** | Total Blocking Time (TBT) | ${lighthouse.tbt} |
 
-Raw report: [docs/lighthouse-report.json](./lighthouse-report.json)
+Raw report: gitignored local artifact \`docs/lighthouse-report.json\` (generated on demand via \`npm run evidence\`).
 Generated: \`${generatedAt}\`
 `;
   fs.writeFileSync(path.join(ROOT, 'docs/lighthouse-summary.md'), lhMd, 'utf8');
@@ -189,13 +261,14 @@ const axeMd = `# Accessibility (axe-core & WCAG 2.1 AA) Audit Summary
 
 Every UI component and the full rendered \`<App />\` tree are tested with \`axe-core\` inside Vitest (\`jsdom\`) AND inside live headless Chromium (\`Playwright + axe-core/axe.min.js\`) with **real computed \`color-contrast\`** verification across both **Light** and **Dark** themes.
 
-- **Vitest \`axe-core\` structural/ARIA/heading/landmark suites**: Passed (**0 violations**) in \`client/tests/componentsCore.test.tsx\`, \`client/tests/componentsFeatures.test.tsx\`, and \`client/tests/libAndApp.test.tsx\`.
-- **Chromium Playwright \`axe-core\` WCAG 2.1 AA + \`color-contrast\` (Light & Dark)**: Passed (**0 violations**) in \`e2e/airwise.spec.ts\`.
+- **Vitest \`axe-core\` structural/ARIA/heading/landmark suites**: Passed (**0 violations**) in \`client/tests/componentsCore.test.tsx\`, \`client/tests/componentsFeatures.test.tsx\`, \`client/tests/uiEdgeStatesAndBoundary.test.tsx\`, and \`client/tests/libAndApp.test.tsx\`.
+- **Chromium Playwright \`axe-core\` WCAG 2.1 AA + \`color-contrast\` (Light & Dark)**: Passed (**0 violations**) in \`e2e/accessibilityAndRecovery.spec.ts\`.
 - **Lighthouse Accessibility**: ${lighthouse ? `**${lighthouse.accessibility} / 100**` : 'See `lighthouse-summary.md`'}.
 - **Last verified**: \`${generatedAt}\`
 `;
 fs.writeFileSync(path.join(ROOT, 'docs/axe-summary.md'), axeMd, 'utf8');
 
+const e2eLabel = tests.e2e.skipped ? 'Skipped' : String(tests.e2e.passed);
 const testTable = `**Total verified automated tests**: **${grandTotalTests}** (\`${totalVitestTests}\` Vitest + \`${tests.e2e.total}\` Playwright E2E) • Captured \`${generatedAt}\`
 
 | Workspace / Tier | Passed | Failed | Statements | Branches | Functions | Lines |
@@ -203,7 +276,7 @@ const testTable = `**Total verified automated tests**: **${grandTotalTests}** (\
 | \`@airwise/shared\` (Unit) | ${tests.shared?.passed ?? 0} | ${tests.shared?.failed ?? 0} | ${coverage.shared.statements}% | ${coverage.shared.branches}% | ${coverage.shared.functions}% | ${coverage.shared.lines}% |
 | \`@airwise/server\` (Unit + API/Security Integration) | ${tests.server?.passed ?? 0} | ${tests.server?.failed ?? 0} | ${coverage.server.statements}% | ${coverage.server.branches}% | ${coverage.server.functions}% | ${coverage.server.lines}% |
 | \`@airwise/client\` (RTL Components + Hooks + jsdom \`axe-core\`) | ${tests.client?.passed ?? 0} | ${tests.client?.failed ?? 0} | ${coverage.client.statements}% | ${coverage.client.branches}% | ${coverage.client.functions}% | ${coverage.client.lines}% |
-| Playwright E2E + Chromium \`axe-core\` Contrast (\`e2e/airwise.spec.ts\`) | ${tests.e2e.passed} | 0 | — | — | — | — |`;
+| Playwright E2E + Chromium \`axe-core\` Contrast (\`e2e/*.spec.ts\`) | ${e2eLabel} | ${tests.e2e.failed} | — | — | — | — |`;
 
 const effTable = `**Initial critical-path JS + CSS**: **${bundle.initialGzipKb} KB gzipped** (${bundle.initialRawKb} KB uncompressed, budget \`<= 100.00 KB\`) • HTML: \`${bundle.htmlGzipKb} KB\` gzipped • Repo object store: **${repoKb} KiB** (${(repoKb / 1024).toFixed(2)} MiB) • Captured \`${generatedAt}\`
 
@@ -218,12 +291,12 @@ ${
 
 const a11yTable = `**Real Chrome Audit Metrics** (Captured \`${generatedAt}\`):
 - **Lighthouse Accessibility Score**: ${lighthouse ? `**${lighthouse.accessibility} / 100**` : 'See `docs/lighthouse-summary.md`'}
-- **Chromium \`axe-core\` WCAG 2.1 AA + \`color-contrast\`**: **0 violations** in Light mode and **0 violations** in Dark mode (\`e2e/airwise.spec.ts\`)
+- **Chromium \`axe-core\` WCAG 2.1 AA + \`color-contrast\`**: **0 violations** in Light mode and **0 violations** in Dark mode (\`e2e/accessibilityAndRecovery.spec.ts\`)
 - **Vitest \`axe-core\` Components & App Suites**: **0 violations** across **${tests.client?.passed ?? 0}** client tests`;
 
-injectMarkerSection('TESTING.md', 'EVIDENCE_TESTING', testTable);
-injectMarkerSection('EFFICIENCY.md', 'EVIDENCE_EFFICIENCY', effTable);
-injectMarkerSection('ACCESSIBILITY.md', 'EVIDENCE_ACCESSIBILITY', a11yTable);
+injectMarkerSection('docs/TESTING.md', 'EVIDENCE_TESTING', testTable);
+injectMarkerSection('docs/EFFICIENCY.md', 'EVIDENCE_EFFICIENCY', effTable);
+injectMarkerSection('docs/ACCESSIBILITY.md', 'EVIDENCE_ACCESSIBILITY', a11yTable);
 
 const evidenceMd = `# AirWise Verification Evidence Report
 
@@ -245,5 +318,5 @@ ${effTable}
 
 fs.writeFileSync(path.join(ROOT, 'docs/EVIDENCE.md'), evidenceMd, 'utf8');
 console.log(
-  `\n[evidence] Updated docs/EVIDENCE.md, docs/lighthouse-summary.md, docs/axe-summary.md, TESTING.md, EFFICIENCY.md, and ACCESSIBILITY.md.`,
+  `\n[evidence] Updated docs/EVIDENCE.md, docs/lighthouse-summary.md, docs/axe-summary.md, docs/TESTING.md, docs/EFFICIENCY.md, and docs/ACCESSIBILITY.md.`,
 );

@@ -38,7 +38,9 @@ function LocaleButtonGroup({
             type="button"
             aria-pressed={active}
             aria-label={`${meta.shortLabel} (${meta.nativeName})`}
-            onClick={() => onLocaleChange(code)}
+            onClick={() => {
+              onLocaleChange(code);
+            }}
             className={`min-h-[38px] rounded-md px-2.5 text-xs font-bold transition-colors ${
               active
                 ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
@@ -85,6 +87,7 @@ function ThemeToggleButton({
   );
 }
 
+/** Sticky top header with skip-to-content link, locale switcher, theme toggle, and reset control. */
 export function Header({
   t,
   locale,

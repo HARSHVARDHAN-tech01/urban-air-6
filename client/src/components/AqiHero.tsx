@@ -61,6 +61,7 @@ function StatusBadge({
   );
 }
 
+/** Hero section displaying current AQI gauge, non-color tier pill, trend, and meteorological cards. */
 export function AqiHero({ t, locale, airQuality, isLoading }: AqiHeroProps) {
   if (isLoading && !airQuality) return <AqiHeroSkeleton />;
   if (!airQuality) return null;

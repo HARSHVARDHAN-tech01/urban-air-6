@@ -1,5 +1,6 @@
 import type { TranslationBundle } from './types.js';
 
+/** Complete Arabic (RTL) UI translation bundle. */
 export const AR_TRANSLATIONS: TranslationBundle = {
   appName: 'إيروايز (AirWise)',
   tagline: 'مساعد جودة الهواء الحضري والروتين منخفض الانبعاثات',

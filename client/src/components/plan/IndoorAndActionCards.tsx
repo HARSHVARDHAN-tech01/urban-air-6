@@ -4,6 +4,7 @@ import { TipCard } from '../TipCard.js';
 
 const COST_FILTERS = ['all', 'free', 'under_500_inr', 'purifier_level'] as const;
 
+/** Animated placeholder skeleton rendered while the personalized AI action plan loads. */
 export function PlanLoadingSkeleton() {
   return (
     <section aria-busy="true" className="surface-card mt-6 animate-pulse space-y-4 p-6">
@@ -36,7 +37,9 @@ function CostFilterGroup({
             key={filterVal}
             type="button"
             aria-pressed={active}
-            onClick={() => onFilterChange(filterVal)}
+            onClick={() => {
+              onFilterChange(filterVal);
+            }}
             className={`min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors ${
               active
                 ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
@@ -51,6 +54,7 @@ function CostFilterGroup({
   );
 }
 
+/** Filterable grid of indoor air-quality protection cards grouped by cost tier. */
 export function IndoorHacksSection({
   t,
   hacks,
@@ -96,6 +100,7 @@ export function IndoorHacksSection({
   );
 }
 
+/** Two-column layout pairing household sustainable swaps with RWA/community actions. */
 export function PlanActionColumns({
   t,
   sustainable,

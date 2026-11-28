@@ -21,10 +21,11 @@ vi.mock('@google/genai', () => ({
 
 import {
   checkModelInSdkList,
+  createGeminiClient,
   runStatelessChatInteraction,
   runStructuredInteraction,
 } from '../src/clients/geminiClient.js';
-import { config } from '../src/config.js';
+import { createConfig, resetConfig } from '../src/config.js';
 import {
   clearOpenMeteoCache,
   computeBestOutdoorWindow,
@@ -224,17 +225,19 @@ describe('Open-Meteo client retries and airQualityService caching', () => {
 });
 
 describe('Gemini client, planService retry/fallback, and chatService privacy', () => {
-  const savedKey = config.geminiApiKey;
+  const mockGeminiCfg = createConfig({ NODE_ENV: 'test', GEMINI_API_KEY: 'mock-gemini-key' });
+  const noKeyCfg = createConfig({ NODE_ENV: 'test' });
 
   afterEach(() => {
-    config.geminiApiKey = savedKey;
+    resetConfig();
     clearPlanCache();
     interactionsCreateMock.mockReset();
     modelsListMock.mockReset();
   });
 
   it('generates validated Gemini plans with store=false and caches repeated requests', async () => {
-    config.geminiApiKey = 'mock-gemini-key';
+    expect(createGeminiClient('')).toBeNull();
+    expect(createGeminiClient('mock-gemini-key')).not.toBeNull();
     interactionsCreateMock.mockResolvedValue({ output_text: createValidModelJson() });
 
     const profile = {
@@ -251,22 +254,25 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
       locale: 'en' as const,
     };
 
-    const plan: AirWisePlan = await generatePersonalizedPlan(DEFAULT_AIR_QUALITY, profile);
+    const plan: AirWisePlan = await generatePersonalizedPlan(
+      DEFAULT_AIR_QUALITY,
+      profile,
+      mockGeminiCfg,
+    );
     expect(plan.source).toBe('gemini');
     expect(plan.notice).toBeNull();
     expect(interactionsCreateMock).toHaveBeenCalledTimes(1);
     expect(interactionsCreateMock.mock.calls[0]?.[0]).toMatchObject({ store: false });
     expect(interactionsCreateMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
-    expect(getGeminiStatus().lastModelCallStatus).toBe('gemini_ok');
+    expect(getGeminiStatus(mockGeminiCfg).lastModelCallStatus).toBe('gemini_ok');
 
     // Second identical call hits planCache
-    const cached = await generatePersonalizedPlan(DEFAULT_AIR_QUALITY, profile);
+    const cached = await generatePersonalizedPlan(DEFAULT_AIR_QUALITY, profile, mockGeminiCfg);
     expect(cached.generatedAt).toBe(plan.generatedAt);
     expect(interactionsCreateMock).toHaveBeenCalledTimes(1);
   });
 
   it('retries malformed Gemini JSON once before succeeding, and falls back after double failure', async () => {
-    config.geminiApiKey = 'mock-gemini-key';
     interactionsCreateMock
       .mockResolvedValueOnce({ output_text: '{"broken": true}' })
       .mockResolvedValueOnce({ output_text: createValidModelJson() });
@@ -285,43 +291,46 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
       locale: 'en' as const,
     };
 
-    const retried = await generatePersonalizedPlan(DEFAULT_AIR_QUALITY, profile);
+    const retried = await generatePersonalizedPlan(DEFAULT_AIR_QUALITY, profile, mockGeminiCfg);
     expect(retried.source).toBe('gemini');
     expect(interactionsCreateMock).toHaveBeenCalledTimes(2);
 
     clearPlanCache();
     interactionsCreateMock.mockRejectedValue(new Error('Gemini quota exceeded'));
-    const fallback = await generatePersonalizedPlan(DEFAULT_AIR_QUALITY, {
-      ...profile,
-      locale: 'ar',
-    });
+    const fallback = await generatePersonalizedPlan(
+      DEFAULT_AIR_QUALITY,
+      {
+        ...profile,
+        locale: 'ar',
+      },
+      mockGeminiCfg,
+    );
     expect(fallback.source).toBe('fallback');
     expect(fallback.locale).toBe('ar');
     expect(fallback.notice).toContain('Gemini');
-    expect(getGeminiStatus().lastModelCallStatus).toBe('fallback_error');
+    expect(getGeminiStatus(mockGeminiCfg).lastModelCallStatus).toBe('fallback_error');
   });
 
   it('verifies configured model against models.list pager with AbortSignal and 10-minute TTL caching', async () => {
     vi.useFakeTimers();
     try {
-      config.geminiApiKey = 'mock-gemini-key';
       modelsListMock.mockImplementation(async () => ({
         async *[Symbol.asyncIterator]() {
-          yield { name: `models/${config.geminiModel}` };
+          yield { name: `models/${mockGeminiCfg.geminiModel}` };
         },
       }));
 
       const [r1, r2, r3] = await Promise.all([
-        verifyConfiguredModel(),
-        verifyConfiguredModel(),
-        verifyConfiguredModel(),
+        verifyConfiguredModel(mockGeminiCfg),
+        verifyConfiguredModel(mockGeminiCfg),
+        verifyConfiguredModel(mockGeminiCfg),
       ]);
       expect([r1, r2, r3]).toEqual([true, true, true]);
       expect(modelsListMock).toHaveBeenCalledTimes(1);
       expect(modelsListMock.mock.calls[0]?.[0]?.config?.abortSignal).toBeInstanceOf(AbortSignal);
 
       await vi.advanceTimersByTimeAsync(10 * 60 * 1000 + 50);
-      expect(await verifyConfiguredModel()).toBe(true);
+      expect(await verifyConfiguredModel(mockGeminiCfg)).toBe(true);
       expect(modelsListMock).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
@@ -329,41 +338,42 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
 
     clearPlanCache();
     modelsListMock.mockRejectedValueOnce(new Error('Network down'));
-    expect(await verifyConfiguredModel()).toBeNull();
-    expect(await verifyConfiguredModel()).toBeNull();
+    expect(await verifyConfiguredModel(mockGeminiCfg)).toBeNull();
+    expect(await verifyConfiguredModel(mockGeminiCfg)).toBeNull();
     expect(modelsListMock).toHaveBeenCalledTimes(3);
 
     // Direct geminiClient guards when API key missing or model unmatched
-    config.geminiApiKey = '';
     clearPlanCache();
-    expect(await checkModelInSdkList(config.geminiModel)).toBeNull();
+    expect(await checkModelInSdkList(noKeyCfg.geminiModel, '')).toBeNull();
     await expect(
       runStructuredInteraction({
-        model: config.geminiModel,
+        model: noKeyCfg.geminiModel,
         systemInstruction: 'sys',
         input: 'in',
         schema: {},
+        apiKey: '',
       }),
     ).rejects.toThrow(/GEMINI_API_KEY/);
     await expect(
       runStatelessChatInteraction({
-        model: config.geminiModel,
+        model: noKeyCfg.geminiModel,
         systemInstruction: 'sys',
         input: 'in',
+        apiKey: '',
       }),
     ).rejects.toThrow(/GEMINI_API_KEY/);
 
-    config.geminiApiKey = 'mock-gemini-key';
     modelsListMock.mockResolvedValue({
       async *[Symbol.asyncIterator]() {
         yield { name: 'models/other-model' };
       },
     });
-    expect(await checkModelInSdkList(config.geminiModel)).toBe(false);
+    expect(await checkModelInSdkList(mockGeminiCfg.geminiModel, mockGeminiCfg.geminiApiKey)).toBe(
+      false,
+    );
   });
 
   it('keeps chat stateless (store=false), bounds history to 6 turns, and falls back cleanly', async () => {
-    config.geminiApiKey = 'mock-gemini-key';
     interactionsCreateMock.mockResolvedValue({ output_text: 'Stay indoors and use an N95 mask.' });
 
     const history = Array.from({ length: 10 }, (_, idx) => ({
@@ -386,6 +396,7 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
       },
       airQuality: DEFAULT_AIR_QUALITY,
       history,
+      appConfig: mockGeminiCfg,
     });
 
     expect(res.source).toBe('gemini');
@@ -410,6 +421,7 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
       },
       airQuality: applySimulationMode(DEFAULT_AIR_QUALITY, 'clear_day'),
       history: [],
+      appConfig: mockGeminiCfg,
     });
     expect(fb.source).toBe('fallback');
     expect(fb.reply).toContain('US AQI');

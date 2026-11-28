@@ -85,10 +85,10 @@ function HourlyExposureFigure({
     <figure className="mt-5">
       <div className="overflow-x-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)]/30 p-3">
         <svg
-          viewBox={`0 0 ${chartW} 110`}
+          viewBox={`0 0 ${String(chartW)} 110`}
           className="h-32 w-full min-w-[440px]"
           role="img"
-          aria-label={`${t.hourlyTitle}. ${schedule.length} hourly readings, max PM2.5 ${Math.round(maxPm)} µg/m³.`}
+          aria-label={`${t.hourlyTitle}. ${String(schedule.length)} hourly readings, max PM2.5 ${String(Math.round(maxPm))} µg/m³.`}
         >
           <title>{t.hourlyTitle}</title>
           {schedule.map((slot, idx) => {
@@ -109,7 +109,7 @@ function HourlyExposureFigure({
                   />
                 )}
                 <rect x={x} y={80 - barH} width={16} height={barH} rx={3} fill={cat.hexColor}>
-                  <title>{`${slot.hourLabel}: ${slot.pm25 ?? '—'} µg/m³ • ${t.hourlyRecommendations[slot.recommendation]}`}</title>
+                  <title>{`${slot.hourLabel}: ${slot.pm25 !== null ? String(slot.pm25) : '—'} µg/m³ • ${t.hourlyRecommendations[slot.recommendation]}`}</title>
                 </rect>
                 {idx % 3 === 0 && (
                   <text
@@ -142,7 +142,7 @@ function HourlySlotRow({ t, slot }: { t: TranslationBundle; slot: HourlyExposure
         {slot.hourLabel} {slot.isBestWindow ? '★' : ''}
       </th>
       <td className="py-2 pe-3">{slot.usAqi ?? '—'}</td>
-      <td className="py-2 pe-3">{slot.pm25 !== null ? `${slot.pm25} µg/m³` : '—'}</td>
+      <td className="py-2 pe-3">{slot.pm25 !== null ? `${String(slot.pm25)} µg/m³` : '—'}</td>
       <td className="py-2 pe-3">
         {slot.windSpeedKmh ?? '—'} km/h • {slot.temperatureC ?? '—'}°C
       </td>

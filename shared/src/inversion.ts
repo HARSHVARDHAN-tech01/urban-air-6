@@ -1,5 +1,6 @@
 import type { Locale } from './types.js';
 
+/** Risk classification and human-readable explanation for winter thermal inversions. */
 export interface InversionRiskResult {
   level: 'low' | 'moderate' | 'high' | 'severe';
   score: number;
@@ -7,6 +8,7 @@ export interface InversionRiskResult {
   explanation: Record<Locale, string>;
 }
 
+/** Meteorological and particulate inputs evaluated by the thermal inversion detector. */
 export interface InversionInput {
   pm25: number | null;
   windSpeedKmh: number | null;
@@ -49,11 +51,11 @@ function isFiniteMetric(value: number | null | undefined): value is number {
 function scoreWindStagnation(wind: number | null, factors: string[]): number {
   if (!isFiniteMetric(wind)) return 0;
   if (wind < WIND_CALM_KMH) {
-    factors.push(`Calm wind (${wind} km/h) limits vertical dispersion`);
+    factors.push(`Calm wind (${String(wind)} km/h) limits vertical dispersion`);
     return 35;
   }
   if (wind < WIND_LIGHT_KMH) {
-    factors.push(`Light wind (${wind} km/h) slows pollutant clearing`);
+    factors.push(`Light wind (${String(wind)} km/h) slows pollutant clearing`);
     return 20;
   }
   return 0;
@@ -69,11 +71,11 @@ function scoreSurfaceCooling(
   const isCoolWindow = hour === null || hour <= 9 || hour >= 17;
   if (!isCoolWindow) return 0;
   if (temp <= COOL_SURFACE_TEMP_C) {
-    factors.push(`Cool surface air (${temp}°C) supports radiation inversion`);
+    factors.push(`Cool surface air (${String(temp)}°C) supports radiation inversion`);
     return 25;
   }
   if (temp <= MILD_SURFACE_TEMP_C) {
-    factors.push(`Mild cooling (${temp}°C) slows afternoon mixing`);
+    factors.push(`Mild cooling (${String(temp)}°C) slows afternoon mixing`);
     return 12;
   }
   return 0;
@@ -82,15 +84,15 @@ function scoreSurfaceCooling(
 function scorePmAccumulation(pm25: number | null, factors: string[]): number {
   if (!isFiniteMetric(pm25)) return 0;
   if (pm25 >= 150) {
-    factors.push(`Severe PM2.5 accumulation (${pm25} µg/m³)`);
+    factors.push(`Severe PM2.5 accumulation (${String(pm25)} µg/m³)`);
     return 30;
   }
   if (pm25 >= 55) {
-    factors.push(`Elevated PM2.5 concentration (${pm25} µg/m³)`);
+    factors.push(`Elevated PM2.5 concentration (${String(pm25)} µg/m³)`);
     return 20;
   }
   if (pm25 >= 35) {
-    factors.push(`Moderate PM2.5 buildup (${pm25} µg/m³)`);
+    factors.push(`Moderate PM2.5 buildup (${String(pm25)} µg/m³)`);
     return 10;
   }
   return 0;
@@ -115,7 +117,7 @@ export function detectInversionRisk(input: InversionInput): InversionRiskResult 
 
   if (isFiniteMetric(input.humidityPct) && input.humidityPct >= HUMIDITY_HAZE_PCT) {
     rawScore += 10;
-    factors.push(`High humidity (${input.humidityPct}%) promotes hazy aerosol growth`);
+    factors.push(`High humidity (${String(input.humidityPct)}%) promotes hazy aerosol growth`);
   }
 
   const score = Math.min(100, Math.max(0, rawScore));

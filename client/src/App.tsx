@@ -34,12 +34,16 @@ function DashboardMainContent({ ctrl }: { ctrl: ReturnType<typeof useDashboardCo
         restoredBanner={ctrl.restoredBanner}
         errorMsg={ctrl.errorMsg}
         errorBannerRef={ctrl.errorBannerRef}
-        onDismissRestored={() => ctrl.setRestoredBanner(false)}
-        onDismissError={() => ctrl.setErrorMsg(null)}
+        onDismissRestored={() => {
+          ctrl.setRestoredBanner(false);
+        }}
+        onDismissError={() => {
+          ctrl.setErrorMsg(null);
+        }}
         onSelectLocation={(loc) => void ctrl.handleSelectFreshLocation(loc)}
-        onUseMyLocation={() =>
-          ctrl.detectGeolocation(ctrl.handleSelectFreshLocation, ctrl.showError)
-        }
+        onUseMyLocation={() => {
+          ctrl.detectGeolocation(ctrl.handleSelectFreshLocation, ctrl.showError);
+        }}
         onSelectScenario={ctrl.handleSelectScenario}
         onChangeSimMode={ctrl.handleSimulationChange}
       />

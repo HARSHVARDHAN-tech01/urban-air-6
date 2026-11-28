@@ -110,7 +110,7 @@ async function measure() {
 }
 
 function updateCodeQualityDoc(before, after) {
-  const docPath = path.join(ROOT, 'CODE_QUALITY.md');
+  const docPath = path.join(ROOT, 'docs', 'CODE_QUALITY.md');
   const raw = fs.readFileSync(docPath, 'utf8');
   const startTag = '<!-- EVIDENCE_QUALITY:START -->';
   const endTag = '<!-- EVIDENCE_QUALITY:END -->';
@@ -153,7 +153,7 @@ if (isBaseline) {
 } else if (isUpdateDoc) {
   const before = JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
   updateCodeQualityDoc(before, snapshot);
-  console.log('[quality] Updated CODE_QUALITY.md -> violations:', snapshot.totalViolations);
+  console.log('[quality] Updated docs/CODE_QUALITY.md -> violations:', snapshot.totalViolations);
 } else {
   console.log(JSON.stringify(snapshot, null, 2));
 }

@@ -10,6 +10,7 @@ import {
 const STORAGE_KEY = 'airwise-state-v1';
 const DEFAULT_PLEDGES = ['no_waste_burning', 'wet_sweeping'];
 
+/** Serialized AirWise UI state persisted in browser `localStorage`. */
 export interface PersistedState {
   profile: UserProfile;
   airQuality: AirQualityData | null;
@@ -20,6 +21,7 @@ export interface PersistedState {
   locale: Locale;
 }
 
+/** Default household profile preselected for a first-time New Delhi visitor. */
 export const DEFAULT_PROFILE: UserProfile = {
   householdType: 'family_with_kids',
   healthSensitivities: ['asthma'],
@@ -77,6 +79,7 @@ function normalizePersistedObject(parsed: unknown): PersistedState | null {
   };
 }
 
+/** Safely reads and validates persisted state from `localStorage`, returning `null` if corrupt. */
 export function loadPersistedState(): PersistedState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -87,6 +90,7 @@ export function loadPersistedState(): PersistedState | null {
   }
 }
 
+/** Persists the active AirWise session state to `localStorage`, ignoring quota errors. */
 export function savePersistedState(state: PersistedState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -95,6 +99,7 @@ export function savePersistedState(state: PersistedState): void {
   }
 }
 
+/** Removes saved AirWise session state from `localStorage`. */
 export function clearPersistedState(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);

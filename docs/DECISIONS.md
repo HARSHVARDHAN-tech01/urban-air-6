@@ -21,7 +21,7 @@
 ## ADR-004: Dual-Layer Testing — In-Process Express App Invocation + Real Chrome Playwright E2E
 
 - **Context**: Strict sandboxed evaluators often block loopback TCP port binding (`connect EACCES 127.0.0.1`), which causes naive `supertest` loopback servers to fail CI/automated evaluation.
-- **Decision**: Dispatch Express API integration tests in-process (`invokeApp`) exercising real Helmet CSP, CORS, rate limiting, `express.json`, Zod validation, and routes without opening sockets, and run full real-TCP Chromium E2E + computed `color-contrast` accessibility audits via Playwright (`e2e/airwise.spec.ts`).
+- **Decision**: Dispatch Express API integration tests in-process (`invokeApp`) exercising real Helmet CSP, CORS, rate limiting, `express.json`, Zod validation, and routes without opening sockets, and run full real-TCP Chromium E2E + computed `color-contrast` accessibility audits via Playwright (`e2e/*.spec.ts`).
 
 ## ADR-005: Strict CSP (`script-src 'self'`, `style-src-attr 'none'`) Without Inline Scripts or Styles
 

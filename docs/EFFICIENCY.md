@@ -31,4 +31,4 @@ AirWise minimizes client bundle weight, upstream API latency, and token consumpt
 **Lighthouse Production Scores**: Performance **100/100** | Accessibility **100/100** | Best Practices **100/100** | SEO **100/100** (FCP 1.0 s, LCP 1.0 s, CLS 0, TBT 20 ms)
 <!-- EVIDENCE_EFFICIENCY:END -->
 
-See [docs/lighthouse-summary.md](./docs/lighthouse-summary.md) and [docs/EVIDENCE.md](./docs/EVIDENCE.md) for raw measurements.
+See [docs/lighthouse-summary.md](./lighthouse-summary.md) and [docs/EVIDENCE.md](./EVIDENCE.md) for raw measurements.

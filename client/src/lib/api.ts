@@ -9,6 +9,7 @@ import type {
 
 const UNAVAILABLE_MSG = 'Service is temporarily unavailable. Please try again.';
 
+/** Typed API error preserving HTTP status and network-unavailability classification. */
 export class ApiRequestError extends Error {
   readonly isUnavailable: boolean;
   readonly status?: number;
@@ -28,12 +29,13 @@ function extractErrorMessage(parsed: unknown): string {
 
 async function performFetch(url: string, options?: RequestInit): Promise<Response> {
   try {
+    const headers = new Headers(options?.headers);
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
     return await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options?.headers ?? {}),
-      },
       ...options,
+      headers,
     });
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') throw err;
@@ -58,18 +60,21 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   return parsed as T;
 }
 
+/** Queries the backend geocoding API for cities matching `query`. */
 export async function searchCities(query: string, signal?: AbortSignal): Promise<LocationResult[]> {
   const url = `/api/locations/search?q=${encodeURIComponent(query)}`;
   const data = await requestJson<{ results: LocationResult[] }>(url, { signal });
   return data.results;
 }
 
+/** Resolves latitude and longitude coordinates to a named locality. */
 export async function reverseLookupLocation(lat: number, lon: number): Promise<LocationResult> {
   const url = `/api/locations/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
   const data = await requestJson<{ location: LocationResult }>(url);
   return data.location;
 }
 
+/** Fetches live merged air quality and weather telemetry for coordinates. */
 export async function fetchAirQuality(
   location: {
     latitude: number;
@@ -93,6 +98,7 @@ export async function fetchAirQuality(
   return requestJson<AirQualityData>(`/api/air-quality?${params.toString()}`, { signal });
 }
 
+/** Requests a personalized Gemini (or offline fallback) action plan from `/api/plan`. */
 export async function generatePlan(
   profile: UserProfile,
   airQuality: AirQualityData,
@@ -105,6 +111,7 @@ export async function generatePlan(
   });
 }
 
+/** Sends a grounded follow-up question and recent chat context to `/api/chat`. */
 export async function sendChatMessage(params: {
   message: string;
   locale: UserProfile['locale'];

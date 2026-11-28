@@ -6,6 +6,7 @@ import type {
   UserProfile,
 } from '@airwise/shared';
 
+/** Normalized telemetry and household context consumed by offline plan builders. */
 export interface FallbackContext {
   locationLabel: string;
   aqiText: string;
@@ -23,6 +24,7 @@ export interface FallbackContext {
   wind: number | null;
 }
 
+/** Unscored localized tip template copy before metadata and prioritization. */
 export interface LocalizedTipCopy {
   id: string;
   title: string;
@@ -31,6 +33,7 @@ export interface LocalizedTipCopy {
   estimated_impact: string;
 }
 
+/** Complete localized offline plan template strings for one supported language. */
 export interface FallbackLocaleCopy {
   snapshot: {
     liveMeaning: string;
@@ -74,6 +77,7 @@ export interface FallbackLocaleCopy {
   };
 }
 
+/** Non-textual effort, cost, and impact classification fields for a tip. */
 export interface TipMeta {
   cost_level: CostLevel;
   effort_level: EffortLevel;

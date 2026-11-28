@@ -1,5 +1,6 @@
 import type { CommuteMode } from './types.js';
 
+/** Exertion-adjusted commute comparison metrics for a single transport mode. */
 export interface CommuteComparisonRow {
   mode: CommuteMode;
   tripMinutes: number;

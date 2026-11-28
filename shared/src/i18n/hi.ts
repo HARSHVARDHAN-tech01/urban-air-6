@@ -1,5 +1,6 @@
 import type { TranslationBundle } from './types.js';
 
+/** Complete Hindi UI translation bundle. */
 export const HI_TRANSLATIONS: TranslationBundle = {
   appName: 'एयरवाइज़ (AirWise)',
   tagline: 'शहरी वायु गुणवत्ता और कम-उत्सर्जन सहायक',

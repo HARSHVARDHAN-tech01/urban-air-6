@@ -1,6 +1,6 @@
 # Code Quality & Architecture
 
-AirWise is engineered as a strictly typed, layered TypeScript monorepo (`shared`, `server`, `client`, plus `api/` Vercel wrapper) with zero escape hatches and automated complexity, size, and architectural boundary checks. See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the full layer contract.
+AirWise is engineered as a strictly typed, layered TypeScript monorepo (`shared`, `server`, `client`, plus `api/` Vercel wrapper) with zero escape hatches and automated complexity, size, and architectural boundary checks. See [docs/ARCHITECTURE.md](./ARCHITECTURE.md) for the full layer contract.
 
 ## Measured Code Quality Metrics
 
@@ -22,7 +22,7 @@ Captured via `node scripts/measure-quality.mjs` on `2026-11-27T18:54:15.538Z` ac
 
 ## Strictly Enforced Engineering Standards
 
-1. **Strict TypeScript Everywhere**: All packages (`shared/tsconfig.json`, `server/tsconfig.json`, `server/tsconfig.typecheck.json`, `client/tsconfig.json`, root `tsconfig.json`) enforce `"strict": true`, `"noUncheckedIndexedAccess": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`, and `"noImplicitReturns": true`.
+1. **Strict TypeScript Everywhere**: All packages (`shared/tsconfig.json`, `server/tsconfig.json`, `server/tsconfig.typecheck.json`, `client/tsconfig.json`, root `tsconfig.json`) enforce `"strict": true`, `"noUncheckedIndexedAccess": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`, `"noImplicitReturns": true`, and `@typescript-eslint/strict-type-checked`.
 2. **Zero Suppressions Guarantee**: ESLint (`eslint.config.mjs`) and automated static checks fail if any source file contains `any`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `eslint-disable`.
 3. **Strict Structural & Complexity Caps (`eslint.config.mjs`, errors on `src/` & `api/`)**:
    - `complexity <= 10`
@@ -36,4 +36,4 @@ Captured via `node scripts/measure-quality.mjs` on `2026-11-27T18:54:15.538Z` ac
    - `client/src/components/**` and `client/src/containers/**` cannot import `../lib/*` directly; UI components delegate side effects cleanly to `hooks/`.
 5. **Single-Source Shared Logic**: Localized fallback payloads (`server/src/services/fallbackData/{en,hi,es,ar}.ts`) share a single parametrized generator (`server/src/services/fallbackData/builder.ts`), and `@airwise/shared/schemas` is modularized across `shared/src/schemas/*`.
 
-For live captured verification metrics across lint, types, bundle size, and coverage, see [docs/EVIDENCE.md](./docs/EVIDENCE.md). Architectural rationales are recorded in [docs/DECISIONS.md](./docs/DECISIONS.md).
+For live captured verification metrics across lint, types, bundle size, and coverage, see [docs/EVIDENCE.md](./EVIDENCE.md). Architectural rationales are recorded in [docs/DECISIONS.md](./DECISIONS.md).

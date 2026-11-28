@@ -40,7 +40,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <p className="text-sm text-muted">{this.state.message}</p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => {
+                window.location.reload();
+              }}
               className="btn-primary rounded-xl px-5 py-2.5 text-sm"
             >
               Reload AirWise

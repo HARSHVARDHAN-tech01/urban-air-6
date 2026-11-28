@@ -1,18 +1,7 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
-
-const moduleDir =
-  typeof import.meta.url === 'string' && import.meta.url.length > 0
-    ? path.dirname(fileURLToPath(import.meta.url))
-    : process.cwd();
-
-// On Vercel, read GEMINI_API_KEY and runtime configuration strictly from environment variables.
-if (!process.env.VERCEL) {
-  dotenv.config({ path: path.resolve(moduleDir, '../../.env') });
-  dotenv.config();
-}
+import { repoRoot } from './utils/paths.js';
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 const SAFE_MODEL_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}$/;
@@ -32,12 +21,12 @@ function intEnvSchema(name: string, defaultValue: number, min: number, max?: num
       if (raw === undefined) return defaultValue;
       const trimmed = raw.trim();
       if (!/^\d+$/.test(trimmed)) {
-        ctx.addIssue({ code: 'custom', message: `${name} must be an integer >= ${min}` });
+        ctx.addIssue({ code: 'custom', message: `${name} must be an integer >= ${String(min)}` });
         return z.NEVER;
       }
       const parsed = Number(trimmed);
       if (parsed < min || (max !== undefined && parsed > max)) {
-        const range = max !== undefined ? `${min}-${max}` : `>= ${min}`;
+        const range = max !== undefined ? `${String(min)}-${String(max)}` : `>= ${String(min)}`;
         ctx.addIssue({ code: 'custom', message: `${name} must be an integer in range ${range}` });
         return z.NEVER;
       }
@@ -87,17 +76,17 @@ const ServerEnvSchema = z.object({
 
 /** Validated runtime configuration object for the Express server and serverless adapter. */
 export interface ServerConfig {
-  port: number;
-  nodeEnv: string;
-  isProduction: boolean;
-  geminiApiKey: string;
-  geminiModel: string;
-  healthToken: string;
-  corsOrigins: string[];
-  rateLimitWindowMs: number;
-  rateLimitApiMax: number;
-  rateLimitAiMax: number;
-  rateLimitHealthMax: number;
+  readonly port: number;
+  readonly nodeEnv: string;
+  readonly isProduction: boolean;
+  readonly geminiApiKey: string;
+  readonly geminiModel: string;
+  readonly healthToken: string;
+  readonly corsOrigins: readonly string[];
+  readonly rateLimitWindowMs: number;
+  readonly rateLimitApiMax: number;
+  readonly rateLimitAiMax: number;
+  readonly rateLimitHealthMax: number;
 }
 
 function resolveVercelOrigins(env: {
@@ -106,7 +95,7 @@ function resolveVercelOrigins(env: {
   VERCEL_PROJECT_PRODUCTION_URL?: string;
 }): string[] {
   return [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL]
-    .filter((v): v is string => Boolean(v && v.trim()))
+    .filter((v): v is string => Boolean(v?.trim()))
     .map((v) => `https://${v.trim()}`);
 }
 
@@ -122,7 +111,7 @@ export function parseCorsOrigins(
   const vercelHosts = resolveVercelOrigins(env);
   const isProd = typeof envOrIsProd === 'boolean' ? envOrIsProd : resolveIsProduction(envOrIsProd);
 
-  if (!raw || !raw.trim()) {
+  if (!raw?.trim()) {
     const defaults = [
       'http://localhost:5173',
       'http://localhost:8080',
@@ -143,8 +132,18 @@ export function parseCorsOrigins(
   return Array.from(new Set([...origins, ...vercelHosts]));
 }
 
+let envFilesLoaded = false;
+let cachedConfig: ServerConfig | null = null;
+
+function loadDotenvOnce(): void {
+  if (envFilesLoaded || process.env.VERCEL) return;
+  envFilesLoaded = true;
+  dotenv.config({ path: path.join(repoRoot, '.env') });
+  dotenv.config();
+}
+
 /**
- * Validates environment variables via Zod and constructs a complete {@link ServerConfig}.
+ * Validates environment variables via Zod and constructs a fresh {@link ServerConfig}.
  */
 export function createConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const parsed = ServerEnvSchema.safeParse(env);
@@ -172,10 +171,20 @@ export function createConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig
   };
 }
 
-export const config: ServerConfig = createConfig();
-export const isProduction: boolean = config.isProduction;
-
-/** Resolves the active health details token dynamically so runtime test overrides apply cleanly. */
-export function getConfiguredHealthToken(): string {
-  return process.env.HEALTH_TOKEN?.trim() ?? config.healthToken;
+/** Lazily loads `.env` once (outside Vercel) and returns the cached server configuration singleton. */
+export function getConfig(): ServerConfig {
+  if (!cachedConfig) {
+    loadDotenvOnce();
+    cachedConfig = createConfig(process.env);
+  }
+  return cachedConfig;
 }
+
+/** Clears the lazily initialized configuration cache (intended for unit/integration tests). */
+export function resetConfig(): void {
+  cachedConfig = null;
+  envFilesLoaded = false;
+}
+
+/** True unless `NODE_ENV` is explicitly set to `'development'` or `'test'`. */
+export const isProduction: boolean = resolveIsProduction(process.env.NODE_ENV);

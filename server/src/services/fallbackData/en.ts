@@ -163,6 +163,7 @@ const EN_COPY: FallbackLocaleCopy = {
   },
 };
 
+/** Builds the deterministic English fallback action plan from live or offline context. */
 export function buildEnFallbackPayload(ctx: FallbackContext): GeminiPlanPayload {
   return buildFallbackPayloadFromCopy(ctx, EN_COPY);
 }

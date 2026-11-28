@@ -1,4 +1,11 @@
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+  type SyntheticEvent,
+} from 'react';
 import type { ChatMessage, Locale, TranslationBundle } from '@airwise/shared';
 import { MessageSquare, Send, ShieldAlert } from 'lucide-react';
 
@@ -27,7 +34,9 @@ function PromptSuggestionChips({
           key={q}
           type="button"
           disabled={isSending}
-          onClick={() => onPick(q)}
+          onClick={() => {
+            onPick(q);
+          }}
           className="min-h-[40px] rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3.5 py-1.5 text-left text-xs font-semibold hover:border-[var(--accent)] disabled:opacity-50"
         >
           {q}
@@ -57,7 +66,7 @@ function ChatMessageList({
       ) : (
         messages.map((msg, idx) => (
           <div
-            key={`${msg.timestamp}-${idx}`}
+            key={`${msg.timestamp}-${String(idx)}`}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
@@ -98,7 +107,7 @@ function ChatComposerForm({
   isSending: boolean;
   formRef: RefObject<HTMLFormElement | null>;
   onDraftChange: (val: string) => void;
-  onSubmit: (e: FormEvent) => void;
+  onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void;
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
 }) {
   const inputId = useId();
@@ -117,7 +126,9 @@ function ChatComposerForm({
           name="question"
           rows={2}
           value={draft}
-          onChange={(e) => onDraftChange(e.target.value)}
+          onChange={(e) => {
+            onDraftChange(e.target.value);
+          }}
           onKeyDown={onKeyDown}
           placeholder={t.chatPlaceholder}
           maxLength={1200}
@@ -136,6 +147,7 @@ function ChatComposerForm({
   );
 }
 
+/** Grounded follow-up Q&A section displaying telemetry-backed assistant replies and disclaimer. */
 export function ChatSection({
   t,
   messages,
@@ -156,7 +168,7 @@ export function ChatSection({
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (!e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
+      if (!e.nativeEvent.isComposing) {
         formRef.current?.requestSubmit();
       }
     }

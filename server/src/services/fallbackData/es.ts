@@ -140,6 +140,7 @@ const ES_COPY: FallbackLocaleCopy = {
   },
 };
 
+/** Builds the deterministic Spanish fallback action plan from live or offline context. */
 export function buildEsFallbackPayload(ctx: FallbackContext): GeminiPlanPayload {
   return buildFallbackPayloadFromCopy(ctx, ES_COPY);
 }

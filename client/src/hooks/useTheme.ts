@@ -27,7 +27,9 @@ export function useTheme() {
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onMediaChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      setSystemDark(e.matches);
+    };
     media.addEventListener('change', onMediaChange);
 
     const onStorage = (e: StorageEvent) => {

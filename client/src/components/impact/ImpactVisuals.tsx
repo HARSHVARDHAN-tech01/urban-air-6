@@ -1,6 +1,7 @@
 import type { ImpactBreakdown, TranslationBundle } from '@airwise/shared';
 import { Award } from 'lucide-react';
 
+/** Circular SVG progress gauge visualizing the 0–100 household Impact Score. */
 export function ScoreRing({ score, label }: { score: number; label: string }) {
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
@@ -12,9 +13,9 @@ export function ScoreRing({ score, label }: { score: number; label: string }) {
         viewBox="0 0 120 120"
         className="h-full w-full -rotate-90"
         role="img"
-        aria-label={`${label}: ${score} out of 100`}
+        aria-label={`${label}: ${String(score)} out of 100`}
       >
-        <title>{`${label}: ${score}/100`}</title>
+        <title>{`${label}: ${String(score)}/100`}</title>
         <circle
           cx="60"
           cy="60"
@@ -71,9 +72,9 @@ function MetricProgressRow({
         viewBox="0 0 300 12"
         className="h-3.5 w-full rounded-full bg-[var(--border-color)]/40"
         role="img"
-        aria-label={`${label}: ${value} ${unit}`}
+        aria-label={`${label}: ${String(value)} ${unit}`}
       >
-        <title>{`${label}: ${value} ${unit}`}</title>
+        <title>{`${label}: ${String(value)} ${unit}`}</title>
         <rect
           x="0"
           y="0"
@@ -87,6 +88,7 @@ function MetricProgressRow({
   );
 }
 
+/** Accessible before-and-after SVG horizontal bar pair with numeric reduction badge. */
 export function ComparisonBarPair(props: {
   title: string;
   beforeLabel: string;
@@ -125,6 +127,7 @@ export function ComparisonBarPair(props: {
   );
 }
 
+/** Summary card showing Impact Score ring, adopted action ratio, and tailpipe pollutants avoided. */
 export function ImpactScoreSummaryCard({
   t,
   impact,

@@ -128,9 +128,10 @@ export const AQI_CATEGORIES: readonly [
   },
 ] as const;
 
+/** Converts fine particulate concentration (`ug/m^3`) into EPA US AQI using 2024 breakpoints. */
 export function pm25ToUsAqi(pm25: number): number {
   const c = Math.max(0, Math.floor(pm25 * 10) / 10);
-  const breakpoints: Array<[number, number, number, number]> = [
+  const breakpoints: [number, number, number, number][] = [
     [0, 9.0, 0, 50],
     [9.1, 35.4, 51, 100],
     [35.5, 55.4, 101, 150],
@@ -148,6 +149,7 @@ export function pm25ToUsAqi(pm25: number): number {
   return 500;
 }
 
+/** Maps a US AQI value (or PM2.5 fallback) to its accessible EPA category metadata. */
 export function getAqiCategory(
   usAqi: number | null | undefined,
   pm25Fallback?: number | null,
@@ -167,10 +169,12 @@ export function getAqiCategory(
   return AQI_CATEGORIES[5];
 }
 
+/** Returns the hex accent color for a given EPA AQI category band. */
 export function getBandColor(band: AqiBandKey): string {
   return AQI_CATEGORIES.find((cat) => cat.band === band)?.hexColor ?? '#ca8a04';
 }
 
+/** Resolves US AQI from direct telemetry or converts PM2.5 when AQI is omitted. */
 export function resolveEffectiveAqi(
   usAqi: number | null | undefined,
   pm25: number | null | undefined,

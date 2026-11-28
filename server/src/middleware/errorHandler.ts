@@ -1,18 +1,44 @@
 import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
-import { config, type ServerConfig } from '../config.js';
+import { getConfig, type ServerConfig } from '../config.js';
 import { logger } from '../utils/logger.js';
 
-export class HttpError extends Error {
-  status: number;
-  code: string;
-  details?: unknown;
+/** Optional metadata and error-chain `cause` accepted by {@link HttpError}. */
+export interface HttpErrorOptions {
+  readonly details?: unknown;
+  readonly cause?: unknown;
+}
 
-  constructor(status: number, message: string, code = 'HTTP_ERROR', details?: unknown) {
-    super(message);
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function resolveHttpErrorOptions(input: unknown): HttpErrorOptions {
+  if (!isPlainRecord(input)) {
+    return { details: input };
+  }
+  if ('cause' in input || 'details' in input) {
+    return {
+      details: 'details' in input ? input.details : undefined,
+      cause: 'cause' in input ? input.cause : undefined,
+    };
+  }
+  return { details: input };
+}
+
+/** Structured HTTP error with immutable metadata and standard `Error.cause` support. */
+export class HttpError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: unknown;
+
+  constructor(status: number, message: string, code = 'HTTP_ERROR', options?: unknown) {
+    const resolved = resolveHttpErrorOptions(options);
+    super(message, resolved.cause !== undefined ? { cause: resolved.cause } : undefined);
+    this.name = 'HttpError';
     this.status = status;
     this.code = code;
-    this.details = details;
+    this.details = resolved.details;
   }
 }
 
@@ -63,7 +89,7 @@ function resolveKnownError(err: unknown): ErrorResponsePayload | null {
       body: {
         error: err.message,
         code: err.code,
-        ...(err.details ? { details: err.details } : {}),
+        ...(err.details !== undefined ? { details: err.details } : {}),
       },
     };
   }
@@ -73,7 +99,7 @@ function resolveKnownError(err: unknown): ErrorResponsePayload | null {
 
 /** Creates an Express error handler using the provided runtime config's `isProduction` setting. */
 export function createErrorHandler(
-  appConfig: Pick<ServerConfig, 'isProduction'> = config,
+  appConfig: Pick<ServerConfig, 'isProduction'> = getConfig(),
 ): ErrorRequestHandler {
   return (err: unknown, _req: Request, res: Response, next: NextFunction): void => {
     if (res.headersSent) {
@@ -96,5 +122,12 @@ export function createErrorHandler(
   };
 }
 
-/** Central Express error handler returning structured JSON without stack trace leaks. */
-export const errorHandler = createErrorHandler();
+/** Central Express error handler delegating lazily to the active server config. */
+export const errorHandler: ErrorRequestHandler = (
+  err: unknown,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  createErrorHandler(getConfig())(err, req, res, next);
+};

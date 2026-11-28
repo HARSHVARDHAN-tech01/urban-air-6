@@ -1,12 +1,15 @@
 const THEME_STORAGE_KEY = 'airwise-color-scheme';
 
+/** User theme override preference (`light`, `dark`, or follow OS `system`). */
 export type ColorSchemePreference = 'light' | 'dark' | 'system';
 
+/** Detects whether the active OS environment prefers a dark color scheme. */
 export function getSystemDarkPreference(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+/** Reads the user's stored color-scheme preference, defaulting to `'system'`. */
 export function getStoredThemePreference(): ColorSchemePreference {
   try {
     const val = localStorage.getItem(THEME_STORAGE_KEY);
@@ -17,6 +20,7 @@ export function getStoredThemePreference(): ColorSchemePreference {
   return 'system';
 }
 
+/** Resolves the effective `'light'` or `'dark'` scheme from preference and OS state. */
 export function getEffectiveTheme(
   pref: ColorSchemePreference,
   systemDark: boolean,
@@ -25,6 +29,7 @@ export function getEffectiveTheme(
   return pref;
 }
 
+/** Synchronizes `<meta name="color-scheme">` with the active theme preference. */
 export function applyThemeMeta(pref: ColorSchemePreference): void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (meta) {

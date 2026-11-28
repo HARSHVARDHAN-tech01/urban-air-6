@@ -21,6 +21,7 @@ interface ImpactSectionProps {
   adoptedIds: Set<string>;
 }
 
+/** Impact dashboard visualizing modeled PM2.5 and CO2e savings alongside formula assumptions. */
 export function ImpactSection({
   t,
   locale,

@@ -1,146 +1,90 @@
 # AirWise — Urban Air Quality & Low-Emission Assistant
 
-**AirWise** is a GenAI-powered urban air-quality and low-emission assistant helping families and communities navigate severe winter smog through live telemetry, thermal inversion detection, hourly exposure schedules, indoor CADR sizing, commute dose comparisons, community clean-air pledges, and transparent impact estimates across 4 languages (`EN`, `हिं`, `ES`, `العربية` RTL).
+AirWise combines live air-quality and meteorological telemetry with household-tailored protective routines, indoor filtration calculators, commute exposure modeling, and deterministic offline fallback support.
 
----
+## Capabilities
 
-## Judging Criteria & Evidence Hub
-
-| Evaluation Criterion  | Evidence Document                                                                            | Key Controls & Highlights                                                                                                                                                                                                                                        |
-| :-------------------- | :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Code Quality**      | [CODE_QUALITY.md](./CODE_QUALITY.md), [docs/DECISIONS.md](./docs/DECISIONS.md)               | Layered `@airwise/shared`, `@airwise/server`, `@airwise/client`; strict TS (`noUncheckedIndexedAccess`); ESLint layer boundaries (`0` warnings); `0` `any`/`@ts-ignore`/`eslint-disable`; Prettier + Husky pre-commit                                            |
-| **Security**          | [SECURITY.md](./SECURITY.md)                                                                 | Helmet CSP without `'unsafe-inline'`, `style-src-attr 'none'`, exact CORS allowlist rejecting wildcards in production, `store: false` stateless Gemini privacy, `<<<UNTRUSTED_DATA>>>` prompt delimiting, `.strict()` Zod, rate limits, `0` prod vulnerabilities |
-| **Efficiency**        | [EFFICIENCY.md](./EFFICIENCY.md), [docs/lighthouse-summary.md](./docs/lighthouse-summary.md) | Subpath `@airwise/shared/schemas` excludes Zod from client; lazy non-English locales & UI sections; initial critical-path JS+CSS <= 100 KB gzipped; TTL+LRU server caching; 100 Lighthouse Performance                                                           |
-| **Testing**           | [TESTING.md](./TESTING.md), [docs/EVIDENCE.md](./docs/EVIDENCE.md)                           | 5-tier testing pyramid (Unit, Express API integration, RTL components & hooks, `axe-core` WCAG 2.1 AA, Playwright Chrome E2E) with >= 85% coverage thresholds enforced across all 3 workspaces                                                                   |
-| **Accessibility**     | [ACCESSIBILITY.md](./ACCESSIBILITY.md), [docs/axe-summary.md](./docs/axe-summary.md)         | Non-color AQI tiers + symbols, semantic HTML table twins on every SVG chart, `role="alert"` severe smog banners, full Arabic RTL mirroring, WCAG 2.5.3 label-in-name, 0 Chromium `color-contrast` violations, 100 Lighthouse Accessibility                       |
-| **Problem Alignment** | [PROBLEM_ALIGNMENT.md](./PROBLEM_ALIGNMENT.md), [DEMO_SCRIPT.md](./DEMO_SCRIPT.md)           | Direct challenge traceability matrix covering inversion detection, hourly schedule, CADR calculator & Corsi-Rosenthal BOM, commute inhaled-dose math, RWA pledges, demo simulator, impact chart, and grounded Q&A                                                |
-
----
+- **Live Telemetry & Thermal Inversion Analysis**: Pulls US/EU AQI, PM2.5, PM10, NO2, O3, wind speed, humidity, and temperature from Open-Meteo and detects boundary-layer smog trapping conditions.
+- **Personalized Daily Plans & Grounded Chat**: Generates structured morning/afternoon/evening plans, ROI-ranked indoor hacks, sustainable commute swaps, and grounded Q&A via Google Gemini (`gemini-3.8-flash`) with deterministic localized fallback when unconfigured or unreachable.
+- **Practical Decision Calculators**: Includes an AHAM room CADR and decay-time calculator, Corsi-Rosenthal DIY bill of materials, 6-mode exertion-adjusted commute dose comparison, 24-hour ventilation window scheduler, before-vs-after PM2.5/CO2e Impact Explainer, and multi-household community pledge organizer.
+- **Multilingual & Accessible UI**: Supports English (`en`), Hindi (`hi`), Spanish (`es`), and RTL Arabic (`ar`) with lazy-loaded non-English locale bundles, WCAG 2.1 AA contrast across Light/Dark themes, and accessible data tables paired with every SVG chart.
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-  User["User Browser (React 19 + Vite + Tailwind 4)"] -->|"Search City / GPS / Profile / Chat"| API["Express API (/api/*, /health)"]
-  User -->|"Profile, Saved Plan, Pledges, Theme"| LocalStore["Browser localStorage"]
-  API -->|"City Autocomplete (60m TTL)"| GeoAPI["Open-Meteo Geocoding API"]
-  API -->|"GPS Reverse Geocode (24h TTL)"| Nominatim["Nominatim OpenStreetMap"]
-  API -->|"Live AQI + Weather + 24h Hourly (10m TTL)"| AQWeather["Open-Meteo AQ & Forecast APIs"]
-  API -->|"Stateless JSON Plan & Chat (store: false)"| Gemini["Google Gemini Interactions API (gemini-3.8-flash)"]
-  Shared["@airwise/shared (Pure Domain Logic) + /schemas (Server Zod)"] --> API
-  Shared -->|"Main Entry Only (Zero Zod)"| User
+flowchart LR
+  User["Browser Client (React + Vite)"] -->|"/api/locations, /api/air-quality"| API["Express API / Vercel Serverless"]
+  User -->|"/api/plan, /api/chat"| API
+  API -->|"Validated Inputs + Delimited Context"| Gemini["Google Gemini Interactions API"]
+  API -->|"4s Timeout + Retry"| OpenMeteo["Open-Meteo Air Quality, Weather & Geocoding"]
+  API -->|"Nominatim"| Reverse["OpenStreetMap Reverse Geocode"]
+  API -.->|"Deterministic Localized Fallback"| Fallback["Offline Rule-Based Planner & Chat"]
 ```
 
----
+Detailed layer boundaries and request contracts are documented in [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
-## Tech Stack
-
-- **Frontend (`/client`)**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide icons (`EN`, `हिं`, `ES`, `العربية` RTL)
-- **Backend (`/server`)**: Node.js, Express, TypeScript, Helmet strict CSP, exact CORS, `compression`, two-tier `express-rate-limit`, `TtlCache` LRU+TTL store, structured JSON logger
-- **Shared (`/shared`)**: Pure isomorphic EPA AQI math, thermal inversion detector, hourly scheduler, CADR & decay calculator, 6-mode commute exposure model, community pledge aggregator, impact engine, modular i18n, and `@airwise/shared/schemas`
-- **GenAI**: Official `@google/genai` SDK using Interactions API (`gemini-3.8-flash`, verified configurable via `GEMINI_MODEL`)
-- **Live Telemetry**: Open-Meteo Air Quality, Weather Forecast, & Geocoding APIs (free, no key) + Nominatim reverse geocoding
-
----
-
-## How the AI Is Used
-
-1. **Domain-Grounded System Prompts**: Gemini acts as an empathetic air-quality advisor attuned to winter smog thermal inversions, calm wind stagnation, biomass smoke plumes, and roadside particulate hotspots across global cities.
-2. **Strict Telemetry Grounding & Delimiting**: Current AQI, PM2.5, PM10, NO₂, O₃, wind speed, hourly dispersion windows, and household profile are injected while untrusted strings (city names, user chat turns, plan summaries) are wrapped in `<<<UNTRUSTED_DATA>>>` blocks (`server/src/services/prompts.ts`).
-3. **Schema-Constrained JSON + Retry**: `POST /api/plan` passes `GEMINI_PLAN_JSON_SCHEMA` to Gemini (`store: false`). Outputs are parsed and sanitized by Zod (`parseAndValidatePlanJson`), automatically retried once on validation error, and ranked by impact-to-effort ROI.
-4. **Visible Source Truthfulness & Resilient Fallback**: Every plan and chat reply displays a visible **`Generated by Gemini`** or **`Offline fallback`** badge, and `GET /health` exposes `geminiConfigured`, `lastModelCallStatus`, `lastModelCallAt`, and `modelVerified`. If `GEMINI_API_KEY` is absent or unavailable, deterministic localized plans and replies keep every workflow functional across all 4 languages.
-5. **Medical Guardrails & Stateless Chat Privacy**: Prompts forbid medical diagnosis or prescriptions, enforce non-clinical disclaimers, and pass `store: false` with bounded 6-turn history on `POST /api/chat`.
-
----
-
-## Known Limitations
-
-- **Client Calculations Are Transparent Estimates**: Impact Score, inhaled PM2.5 µg doses, commute emissions, and DIY Corsi-Rosenthal costs rely on deterministic baseline formulas disclosed explicitly alongside each UI tool and chart; they are planning estimates rather than calibrated clinical dosimetry.
-- **Public Upstream Dependencies**: Live city telemetry relies on Open-Meteo and Nominatim public APIs (mitigated with bounded 4s `AbortController` timeouts, `150ms` retries, TTL caching, and built-in scenario telemetry fallbacks).
-- **Gemini Key Optionality**: In unauthenticated previews (`GEMINI_API_KEY=""`), `/health` accurately reports `geminiConfigured: false` and AI endpoints serve deterministic multilingual fallback plans clearly labeled `"Offline fallback"`.
-
----
-
-## Project Structure
-
-```text
-├── api/                     # Vercel serverless Express entrypoint (api/index.ts)
-├── client/                  # React 19 + Vite + Tailwind CSS v4 frontend
-├── server/                  # Layered Express backend (routes -> services -> clients)
-├── shared/                  # Pure domain math, modular 4-lang i18n, & /schemas Zod export
-├── e2e/                     # Playwright Chromium E2E + light/dark WCAG contrast suite
-├── scripts/                 # Automated verification gate (verify.mjs) & evidence generator
-├── docs/                    # ADRs, Lighthouse report/summary, axe summary, & EVIDENCE.md
-├── Dockerfile               # Multi-stage npm ci Cloud Run / Render container
-├── vercel.json              # Root monorepo Vercel build, outputDirectory, & API rewrites
-└── package.json             # npm workspaces root scripts
-```
-
----
-
-## Local Setup & Verification Commands
+## Quick Start
 
 ```bash
 npm install
-cp .env.example .env         # Optional: add GEMINI_API_KEY
-npm run dev                  # Client (:5173) + Express API (:8080)
+cp .env.example .env   # Optional: configure GEMINI_API_KEY (offline fallback works without it)
+npm run dev
 ```
 
-Full automated verification gate:
+For a production build and local server run:
 
 ```bash
-npm run verify               # Lint, Prettier, Typecheck, Build, <=100 KB bundle check, >=85% coverage, Audit, <8 MB Git check
-npm run test:e2e             # Playwright Chromium E2E + live WCAG 2.1 AA contrast checks
-npm run evidence             # Regenerates docs/EVIDENCE.md and updates metrics inside docs/
+npm run build
+npm start
 ```
 
----
+## Scripts
 
-## Deployment
+| Command                 | Description                                                                                    |
+| :---------------------- | :--------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Start Express backend and Vite frontend dev servers concurrently                               |
+| `npm run build`         | Compile `shared`, `server`, self-contained `api-bundle.cjs`, and `client`                      |
+| `npm start`             | Start compiled production Express server (`server/dist/index.js`)                              |
+| `npm run lint`          | Run type-aware ESLint (`--max-warnings 0`) across workspaces                                   |
+| `npm run format:check`  | Verify Prettier formatting across repository files                                             |
+| `npm run typecheck`     | Type-check `shared`, `server`, and `client` (`tsc --noEmit`)                                   |
+| `npm run typecheck:api` | Type-check Vercel serverless entry against root `tsconfig.json`                                |
+| `npm test`              | Run Vitest unit and integration suites across all workspaces                                   |
+| `npm run test:coverage` | Run Vitest suites with V8 coverage enforcement                                                 |
+| `npm run test:e2e`      | Run Chromium Playwright end-to-end and WCAG contrast audits                                    |
+| `npm run evidence`      | Capture live metrics into `docs/EVIDENCE.md` and `docs/*.md`                                   |
+| `npm run verify`        | Run full verification gate (lint, format, types, build, audit, size, tests, clean-clone check) |
 
-### Option A — Deploy to Vercel (`vercel.json` + `/api/index.ts`)
+## Configuration
 
-> **Important**: Leave **Root Directory** **empty** (repository root) in your Vercel Project Settings. Do **not** set it to `client` — a `client` root directory skips workspace installation and `/api/index.ts`.
+Validated at startup/creation in [server/src/config.ts](./server/src/config.ts). Unless `NODE_ENV` is `development` or `test`, runtime defaults to production security behavior.
 
-1. **Vercel Build & Output Settings** (configured in [vercel.json](./vercel.json)):
-   - **Root Directory**: Empty (repository root)
-   - **Install Command**: `npm ci`
-   - **Build Command**: `npm run build --workspace=shared && npm run build:api && npm run build --workspace=client` (compiles `@airwise/shared`, bundles `server/src/vercel.ts` + `@airwise/shared` + server deps into self-contained `server/dist/api-bundle.cjs` with `esbuild`, then compiles `@airwise/client`)
-   - **Output Directory**: `client/dist`
-   - **Region & Function Config**: `"regions": ["bom1"]`, `"maxDuration": 10`, `"includeFiles": "server/dist/api-bundle.cjs"` for [api/index.ts](./api/index.ts), with rewrites routing `/api/*` and `/health` to `/api` and all frontend paths to `/index.html`
-2. **Environment Variables** in Vercel Project Settings (read strictly from `process.env`):
-   - `GEMINI_API_KEY` — optional Google Gemini API key (server-side only; when omitted, `/api/plan` and `/api/chat` serve deterministic localized fallbacks labeled `"Offline fallback"`)
-   - `GEMINI_MODEL` — optional model override (defaults to `gemini-3.8-flash`)
-   - `CORS_ORIGIN` — optional comma-separated allowed origins for custom domains (`VERCEL_URL`, `VERCEL_BRANCH_URL`, and `VERCEL_PROJECT_PRODUCTION_URL` are automatically trusted)
-   - `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_API_MAX`, `RATE_LIMIT_AI_MAX` — optional rate-limit overrides (defaults in [.env.example](./.env.example))
-3. Push `main` to GitHub and redeploy.
+| Variable                | Default                                                | Description                                                                      |
+| :---------------------- | :----------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `PORT`                  | `8080`                                                 | HTTP server listen port (`1`–`65535`)                                            |
+| `NODE_ENV`              | `development` (production unless `development`/`test`) | Runtime mode controlling error redaction and CORS strictness                     |
+| `GEMINI_API_KEY`        | `""`                                                   | Server-only Google Gemini API key; omits live Gemini calls when unset            |
+| `GEMINI_MODEL`          | `gemini-3.8-flash`                                     | Gemini model identifier                                                          |
+| `HEALTH_TOKEN`          | `""`                                                   | Bearer/`X-Health-Token` secret enabling `GET /health/details` (`404` when unset) |
+| `CORS_ORIGIN`           | `localhost:5173,8080,4173` + Vercel hosts              | Comma-separated allowlist (`*` rejected in production)                           |
+| `RATE_LIMIT_WINDOW_MS`  | `900000`                                               | Sliding rate-limit window in milliseconds (`15` min)                             |
+| `RATE_LIMIT_API_MAX`    | `120`                                                  | General API request cap per IP per window                                        |
+| `RATE_LIMIT_AI_MAX`     | `30`                                                   | `/api/plan` and `/api/chat` request cap per IP per window                        |
+| `RATE_LIMIT_HEALTH_MAX` | `120`                                                  | `/health` endpoint request cap per IP per window                                 |
 
-#### Vercel Troubleshooting (`500` on city search)
+## Documentation
 
-- Check **`GET https://<your-app>.vercel.app/health`**: it should return `HTTP 200` JSON (`{ "status": "ok", ... }`). If `/health` returns HTML or a plain `500`, open **Vercel → Logs / Functions → `api/index.ts`** and confirm **Root Directory** is **empty** and the build executed `npm run build:api`.
-- Verify upstream connectivity (`geocoding-api.open-meteo.com`): transient upstream HTTP/timeout/network failures return structured JSON `HTTP 502` (`UPSTREAM_ERROR`) and trigger the client **Retry** prompt cleanly rather than `500`.
-
-### Option B — Deploy to Google Cloud Run / Render (`Dockerfile`)
-
-```bash
-gcloud auth login
-gcloud config set project YOUR_GCP_PROJECT_ID
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
-printf '%s' "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key --data-file=-
-
-gcloud run deploy airwise \
-  --source . \
-  --region asia-south1 \
-  --allow-unauthenticated \
-  --port 8080 \
-  --set-env-vars "NODE_ENV=production,GEMINI_MODEL=gemini-3.8-flash,CORS_ORIGIN=https://your-service-url.run.app" \
-  --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
-```
-
----
-
-## 3 Sample Scenarios
-
-1. **New Delhi — Family with an Asthmatic Child**: Severe winter smog (`AQI 292`), 10 km car commute, drafty apartment, no HEPA purifier. Focuses on afternoon dispersion shift, gap sealing, N95 fit, and Emergency Advisory alert.
-2. **Lucknow — Elderly Couple in an Apartment**: High winter haze (`AQI 215`), heart/lung sensitivity, 2 km morning walk, sealed AC + purifier. Shifts walk to clean midday hours and tunes purifier CADR positioning.
-3. **Pune — College Student on a Two-Wheeler**: Moderate/unhealthy roadside PM2.5/NO₂ (`AQI 144`), 12 km ride, dust allergies, zero-cost budget. Focuses on wet mopping, avoiding open burning, and bus/metro commute savings.
+- [Architecture & Layer Boundaries](./docs/ARCHITECTURE.md)
+- [Engineering & Architectural Decisions](./docs/DECISIONS.md)
+- [Code Quality Standards & Metrics](./docs/CODE_QUALITY.md)
+- [Testing Strategy & Coverage Pyramid](./docs/TESTING.md)
+- [Efficiency & Asset Budgets](./docs/EFFICIENCY.md)
+- [Accessibility & WCAG 2.1 AA Compliance](./docs/ACCESSIBILITY.md)
+- [Problem Alignment & Traceability](./docs/PROBLEM_ALIGNMENT.md)
+- [Verification Evidence Report](./docs/EVIDENCE.md)
+- [Lighthouse Audit Summary](./docs/lighthouse-summary.md)
+- [axe-core Contrast Audit Summary](./docs/axe-summary.md)
+- [3-Minute Demo Script](./docs/DEMO_SCRIPT.md)
+- [Security Posture & Threat Model](./SECURITY.md)
+- [Contributing Guidelines](./CONTRIBUTING.md)
+- [License](./LICENSE)

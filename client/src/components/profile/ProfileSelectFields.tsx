@@ -11,6 +11,7 @@ const VENTILATION_KEYS: VentilationType[] = [
 ];
 const BUDGET_KEYS: BudgetLevel[] = ['zero_cost', 'low', 'flexible'];
 
+/** Form controls for primary commute transport mode and one-way distance in kilometers. */
 export function CommuteFields({ t, profile, onChange }: SubFieldProps) {
   return (
     <div className="space-y-4">
@@ -53,8 +54,10 @@ export function CommuteFields({ t, profile, onChange }: SubFieldProps) {
           max={40}
           step={1}
           value={profile.commuteDistanceKm}
-          aria-valuetext={`${profile.commuteDistanceKm} kilometers`}
-          onChange={(e) => onChange({ ...profile, commuteDistanceKm: Number(e.target.value) })}
+          aria-valuetext={`${String(profile.commuteDistanceKm)} kilometers`}
+          onChange={(e) => {
+            onChange({ ...profile, commuteDistanceKm: Number(e.target.value) });
+          }}
           className="h-8 w-full cursor-pointer"
         />
       </div>
@@ -62,6 +65,7 @@ export function CommuteFields({ t, profile, onChange }: SubFieldProps) {
   );
 }
 
+/** Form controls for residential dwelling type and window draft ventilation posture. */
 export function HomeVentilationFields({ t, profile, onChange }: SubFieldProps) {
   return (
     <div className="space-y-4">
@@ -82,9 +86,9 @@ export function HomeVentilationFields({ t, profile, onChange }: SubFieldProps) {
                   name="dwelling"
                   value={key}
                   checked={active}
-                  onChange={() =>
-                    onChange({ ...profile, homeType: { ...profile.homeType, dwelling: key } })
-                  }
+                  onChange={() => {
+                    onChange({ ...profile, homeType: { ...profile.homeType, dwelling: key } });
+                  }}
                   className="h-4 w-4 shrink-0"
                 />
                 <span>{t.dwellingOptions[key]}</span>
@@ -120,6 +124,7 @@ export function HomeVentilationFields({ t, profile, onChange }: SubFieldProps) {
   );
 }
 
+/** Form row combining HEPA air purifier ownership toggle and intervention budget radios. */
 export function PurifierAndBudgetRow({ t, profile, onChange }: SubFieldProps) {
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
@@ -128,12 +133,12 @@ export function PurifierAndBudgetRow({ t, profile, onChange }: SubFieldProps) {
           type="checkbox"
           name="hasAirPurifier"
           checked={profile.homeType.hasAirPurifier}
-          onChange={(e) =>
+          onChange={(e) => {
             onChange({
               ...profile,
               homeType: { ...profile.homeType, hasAirPurifier: e.target.checked },
-            })
-          }
+            });
+          }}
           className="h-5 w-5 shrink-0"
         />
         <span className="text-sm font-semibold">{t.purifierLabel}</span>
@@ -156,7 +161,9 @@ export function PurifierAndBudgetRow({ t, profile, onChange }: SubFieldProps) {
                   name="budgetLevel"
                   value={key}
                   checked={active}
-                  onChange={() => onChange({ ...profile, budgetLevel: key })}
+                  onChange={() => {
+                    onChange({ ...profile, budgetLevel: key });
+                  }}
                   className="h-4 w-4 shrink-0"
                 />
                 <span>{t.budgetOptions[key]}</span>

@@ -3,9 +3,9 @@ import {
   useEffect,
   useId,
   useRef,
-  type FormEvent,
   type KeyboardEvent,
   type RefObject,
+  type SyntheticEvent,
 } from 'react';
 import type { LocationResult, TranslationBundle } from '@airwise/shared';
 import { useLocationSearch } from '../hooks/useLocationSearch.js';
@@ -31,7 +31,9 @@ function useOutsideDismiss(ref: RefObject<HTMLDivElement | null>, onClose: () =>
         onClose();
     };
     document.addEventListener('mousedown', closeOnOutsideClick);
-    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+    };
   }, [ref, onClose]);
 }
 
@@ -68,6 +70,49 @@ async function submitCitySearch(
   }
 }
 
+function CitySearchBarForm(props: {
+  t: TranslationBundle;
+  search: ReturnType<typeof useLocationSearch>;
+  isLocating: boolean;
+  isLoadingAq: boolean;
+  onUseMyLocation: () => void;
+  onCommitSelection: (loc: LocationResult) => void;
+}) {
+  const inputId = useId();
+  const listboxId = useId();
+  const { t, search, isLocating, isLoadingAq, onUseMyLocation, onCommitSelection } = props;
+  return (
+    <div role="search">
+      <form
+        onSubmit={(e: SyntheticEvent<HTMLFormElement>) => {
+          e.preventDefault();
+          void submitCitySearch(search, onCommitSelection);
+        }}
+        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+      >
+        <SearchComboboxField
+          inputId={inputId}
+          listboxId={listboxId}
+          t={t}
+          search={search}
+          onKeyDown={(e) => {
+            handleComboboxKeys(e, search);
+          }}
+          onSelect={onCommitSelection}
+        />
+        <SearchActionButtons
+          t={t}
+          canSubmit={search.query.trim().length >= 2}
+          isBusy={search.isSearching || isLoadingAq}
+          isLocating={isLocating}
+          onUseMyLocation={onUseMyLocation}
+        />
+      </form>
+    </div>
+  );
+}
+
+/** Accessible debounced city combobox and browser GPS trigger with retry feedback. */
 export function LocationSearch({
   t,
   onSelectLocation,
@@ -75,12 +120,12 @@ export function LocationSearch({
   isLocating,
   isLoadingAq,
 }: LocationSearchProps) {
-  const inputId = useId();
-  const listboxId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const search = useLocationSearch();
   const { setIsOpen } = search;
-  const dismissDropdown = useCallback(() => setIsOpen(false), [setIsOpen]);
+  const dismissDropdown = useCallback(() => {
+    setIsOpen(false);
+  }, [setIsOpen]);
   useOutsideDismiss(containerRef, dismissDropdown);
 
   function commitSelection(loc: LocationResult) {
@@ -95,37 +140,24 @@ export function LocationSearch({
 
   return (
     <div ref={containerRef} className="relative">
-      <div role="search">
-        <form
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            void submitCitySearch(search, commitSelection);
-          }}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
-        >
-          <SearchComboboxField
-            inputId={inputId}
-            listboxId={listboxId}
-            t={t}
-            search={search}
-            onKeyDown={(e) => handleComboboxKeys(e, search)}
-            onSelect={commitSelection}
-          />
-          <SearchActionButtons
-            t={t}
-            canSubmit={search.query.trim().length >= 2}
-            isBusy={search.isSearching || isLoadingAq}
-            isLocating={isLocating}
-            onUseMyLocation={onUseMyLocation}
-          />
-        </form>
-      </div>
+      <CitySearchBarForm
+        t={t}
+        search={search}
+        isLocating={isLocating}
+        isLoadingAq={isLoadingAq}
+        onUseMyLocation={onUseMyLocation}
+        onCommitSelection={commitSelection}
+      />
       <SearchErrorBanner
         error={displayedError}
         canRetry={search.canRetry}
         disabled={search.isSearching || isLoadingAq}
         retryLabel={t.retryButton}
-        onRetry={() => void search.retrySearch().then((hit) => hit && commitSelection(hit))}
+        onRetry={() => {
+          void search.retrySearch().then((hit) => {
+            if (hit) commitSelection(hit);
+          });
+        }}
       />
     </div>
   );

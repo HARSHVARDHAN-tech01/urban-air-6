@@ -1,5 +1,6 @@
 import type { Locale } from '../types.js';
 
+/** Display labels and text direction metadata for a supported language. */
 export interface LocaleMeta {
   code: Locale;
   shortLabel: string;
@@ -7,6 +8,7 @@ export interface LocaleMeta {
   dir: 'ltr' | 'rtl';
 }
 
+/** Metadata lookup table indexed by supported locale code. */
 export const LOCALE_META: Record<Locale, LocaleMeta> = {
   en: { code: 'en', shortLabel: 'EN', nativeName: 'English', dir: 'ltr' },
   hi: { code: 'hi', shortLabel: 'हिं', nativeName: 'हिन्दी', dir: 'ltr' },
@@ -14,6 +16,7 @@ export const LOCALE_META: Record<Locale, LocaleMeta> = {
   ar: { code: 'ar', shortLabel: 'عر', nativeName: 'العربية', dir: 'rtl' },
 };
 
+/** Strongly typed contract implemented by every localized UI translation bundle. */
 export interface TranslationBundle {
   appName: string;
   tagline: string;

@@ -82,6 +82,7 @@ interface HeroControlCardProps {
   onChangeSimMode: (mode: SimulationMode) => void;
 }
 
+/** Top landing control panel orchestrating search, GPS lookup, demo scenarios, and alerts. */
 export function HeroControlCard(props: HeroControlCardProps) {
   const { t, locale, activeScenarioId, simulationMode, isLocating, isLoadingAq } = props;
   return (

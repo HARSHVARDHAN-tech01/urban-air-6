@@ -1,16 +1,24 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { PlanRequestSchema } from '@airwise/shared/schemas';
-import { aiRateLimiter } from '../middleware/rateLimit.js';
+import { getConfig, type ServerConfig } from '../config.js';
 import { generatePersonalizedPlan } from '../services/planService.js';
 
-export const planRouter = Router();
+/** Creates the `/api/plan` router bound to the provided AI rate limiter and config. */
+export function createPlanRouter(
+  aiRateLimiter: RequestHandler,
+  appConfig: Pick<ServerConfig, 'geminiApiKey' | 'geminiModel'> = getConfig(),
+): Router {
+  const router = Router();
 
-planRouter.post('/', aiRateLimiter, async (req, res, next) => {
-  try {
-    const { profile, airQuality } = PlanRequestSchema.parse(req.body);
-    const plan = await generatePersonalizedPlan(airQuality, profile);
-    res.json(plan);
-  } catch (err) {
-    next(err);
-  }
-});
+  router.post('/', aiRateLimiter, async (req, res, next) => {
+    try {
+      const { profile, airQuality } = PlanRequestSchema.parse(req.body);
+      const plan = await generatePersonalizedPlan(airQuality, profile, appConfig);
+      res.json(plan);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}
