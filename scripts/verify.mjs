@@ -128,6 +128,6 @@ if (!skipCoverage) {
   checkCoverageReports();
 }
 if (!skipAudit) {
-  run('npm audit --omit=dev --audit-level=moderate');
+  run('npm audit --audit-level=moderate');
 }
 console.log('\n[verify] ALL VERIFICATION GATES PASSED.');

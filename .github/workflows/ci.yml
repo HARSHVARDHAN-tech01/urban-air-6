@@ -58,8 +58,8 @@ jobs:
       - name: Prettier formatting check
         run: npm run format:check
 
-      - name: Production dependency security audit (moderate+)
-        run: npm audit --omit=dev --audit-level=moderate
+      - name: Full dependency security audit (moderate+)
+        run: npm audit --audit-level=moderate
 
       - name: Build all workspaces
         run: npm run build

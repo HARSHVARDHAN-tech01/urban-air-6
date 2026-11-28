@@ -7,7 +7,7 @@
 - **Repository object store size** (`git count-objects -v`): **1557 KiB** (1.52 MiB — strict limit < 8.00 MiB)
 - **Tracked artifacts check**: `node_modules`, `dist`, `coverage`, and `.env` are absent from Git index.
 - **Static checks**: `eslint . --max-warnings 0` (0 errors, 0 warnings), `prettier --check .` (clean), strict `tsc --noEmit` with `noUncheckedIndexedAccess` (clean).
-- **Production Security Audit**: 0 moderate, high, or critical vulnerabilities (`npm audit --omit=dev --audit-level=moderate` exited 0)
+- **Dependency Security Audit**: 0 moderate, high, or critical vulnerabilities (`npm audit --audit-level=moderate` exited 0)
 
 ## 2. Multi-Tier Test & Coverage Summary
 **Total verified automated tests**: **146** (`141` Vitest + `5` Playwright E2E) • Captured `2026-11-27T19:07:21.430Z`

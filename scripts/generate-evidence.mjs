@@ -145,9 +145,9 @@ runInherit('npm run test:coverage');
 let auditSummary = 'Skipped (--skip-audit)';
 if (!skipAudit) {
   try {
-    capture('npm audit --omit=dev --audit-level=moderate');
+    capture('npm audit --audit-level=moderate');
     auditSummary =
-      '0 moderate, high, or critical vulnerabilities (`npm audit --omit=dev --audit-level=moderate` exited 0)';
+      '0 moderate, high, or critical vulnerabilities (`npm audit --audit-level=moderate` exited 0)';
   } catch (err) {
     auditSummary = `Audit check failed or offline: ${err instanceof Error ? err.message : 'unknown'}`;
   }

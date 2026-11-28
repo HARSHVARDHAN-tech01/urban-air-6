@@ -7,18 +7,16 @@ import {
 } from '@airwise/shared';
 import { GeminiPlanOutputSchema } from '@airwise/shared/schemas';
 
-const interactionsCreateMock = vi.fn();
-const modelsListMock = vi.fn();
+const { interactionsCreateMock, modelsListMock } = vi.hoisted(() => ({
+  interactionsCreateMock: vi.fn(),
+  modelsListMock: vi.fn(),
+}));
 
 vi.mock('@google/genai', () => ({
-  GoogleGenAI: vi.fn().mockImplementation(() => ({
-    interactions: {
-      create: interactionsCreateMock,
-    },
-    models: {
-      list: modelsListMock,
-    },
-  })),
+  GoogleGenAI: class {
+    interactions = { create: interactionsCreateMock };
+    models = { list: modelsListMock };
+  },
 }));
 
 import {
