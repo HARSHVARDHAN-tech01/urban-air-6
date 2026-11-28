@@ -5,8 +5,8 @@ import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { config } from './config.js';
-import { HttpError, errorHandler } from './middleware/errorHandler.js';
+import { config, type ServerConfig } from './config.js';
+import { HttpError, createErrorHandler } from './middleware/errorHandler.js';
 import { apiRateLimiter, healthRateLimiter } from './middleware/rateLimit.js';
 import { airQualityRouter } from './routes/airQuality.js';
 import { chatRouter } from './routes/chat.js';
@@ -19,8 +19,7 @@ const moduleDir =
     ? path.dirname(fileURLToPath(import.meta.url))
     : process.cwd();
 
-function buildHelmetMiddleware() {
-  const isProd = (process.env.NODE_ENV || config.nodeEnv) === 'production';
+function buildHelmetMiddleware(isProd: boolean) {
   return helmet({
     contentSecurityPolicy: {
       directives: {
@@ -43,17 +42,17 @@ function buildHelmetMiddleware() {
   });
 }
 
-function buildCorsMiddleware() {
+function buildCorsMiddleware(allowedOrigins: string[]) {
   return cors({
     origin(origin, callback) {
-      if (!origin || config.corsOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
         return;
       }
       callback(new HttpError(403, 'CORS blocked untrusted origin.', 'CORS_FORBIDDEN'));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Health-Token'],
+    allowedHeaders: ['Content-Type', 'X-Health-Token'],
   });
 }
 
@@ -108,7 +107,7 @@ function mountStaticClient(app: express.Express): void {
 }
 
 /** Creates and configures the Express application with security headers, API routes, and static hosting. */
-export function createApp() {
+export function createApp(appConfig: ServerConfig = config) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -116,17 +115,17 @@ export function createApp() {
   app.set('trust proxy', 1);
 
   app.use(compression());
-  app.use(buildHelmetMiddleware());
+  app.use(buildHelmetMiddleware(appConfig.isProduction));
   app.use((_req, res, next) => {
     res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
     next();
   });
-  app.use(buildCorsMiddleware());
+  app.use(buildCorsMiddleware(appConfig.corsOrigins));
   app.use(express.json({ limit: '256kb' }));
 
   mountApiRoutes(app);
   mountStaticClient(app);
-  app.use(errorHandler);
+  app.use(createErrorHandler(appConfig));
 
   return app;
 }

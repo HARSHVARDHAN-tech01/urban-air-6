@@ -1,6 +1,6 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
-import { config } from '../config.js';
+import { config, type ServerConfig } from '../config.js';
 import { logger } from '../utils/logger.js';
 
 export class HttpError extends Error {
@@ -71,23 +71,30 @@ function resolveKnownError(err: unknown): ErrorResponsePayload | null {
   return numericStatus !== null ? (BODY_PARSER_ERROR_MAP[numericStatus] ?? null) : null;
 }
 
-/** Central Express error handler returning structured JSON without stack trace leaks. */
-export function errorHandler(err: unknown, _req: Request, res: Response, next: NextFunction): void {
-  if (res.headersSent) {
-    next(err);
-    return;
-  }
+/** Creates an Express error handler using the provided runtime config's `isProduction` setting. */
+export function createErrorHandler(
+  appConfig: Pick<ServerConfig, 'isProduction'> = config,
+): ErrorRequestHandler {
+  return (err: unknown, _req: Request, res: Response, next: NextFunction): void => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
 
-  const resolved = resolveKnownError(err);
-  if (resolved) {
-    res.status(resolved.status).json(resolved.body);
-    return;
-  }
+    const resolved = resolveKnownError(err);
+    if (resolved) {
+      res.status(resolved.status).json(resolved.body);
+      return;
+    }
 
-  const message = err instanceof Error ? err.message : 'Unexpected server error';
-  logger.error('unhandled_error', { status: 500, code: 'INTERNAL_ERROR' });
-  res.status(500).json({
-    error: config.nodeEnv === 'production' ? 'Internal server error' : message,
-    code: 'INTERNAL_ERROR',
-  });
+    const message = err instanceof Error ? err.message : 'Unexpected server error';
+    logger.error('unhandled_error', { status: 500, code: 'INTERNAL_ERROR' });
+    res.status(500).json({
+      error: appConfig.isProduction ? 'Internal server error' : message,
+      code: 'INTERNAL_ERROR',
+    });
+  };
 }
+
+/** Central Express error handler returning structured JSON without stack trace leaks. */
+export const errorHandler = createErrorHandler();

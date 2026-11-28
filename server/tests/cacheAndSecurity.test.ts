@@ -1,7 +1,8 @@
 import express from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AIR_QUALITY, SUPPORTED_LOCALES, type UserProfile } from '@airwise/shared';
-import { parseCorsOrigins } from '../src/config.js';
+import { createApp } from '../src/app.js';
+import { createConfig, parseCorsOrigins, resolveIsProduction } from '../src/config.js';
 import { createRateLimiter, setRateLimitStoreFactory } from '../src/middleware/rateLimit.js';
 import {
   buildChatSystemPrompt,
@@ -80,10 +81,70 @@ describe('CORS configuration parsing and security guards', () => {
     delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
   });
 
-  it('throws at startup if CORS_ORIGIN contains a wildcard (*) in production', () => {
+  it('throws at startup if CORS_ORIGIN contains a wildcard (*) in production or unset NODE_ENV', () => {
     expect(() => parseCorsOrigins('*', 'production')).toThrow(/wildcard/i);
-    expect(() => parseCorsOrigins('https://*.example.com', 'production')).toThrow(/wildcard/i);
+    expect(() => parseCorsOrigins('https://*.example.com', undefined)).toThrow(/wildcard/i);
     expect(() => parseCorsOrigins('*', 'development')).not.toThrow();
+    expect(() => parseCorsOrigins('*', false)).not.toThrow();
+  });
+
+  it('defaults to production unless NODE_ENV is explicitly development or test', () => {
+    expect(resolveIsProduction(undefined)).toBe(true);
+    expect(resolveIsProduction('')).toBe(true);
+    expect(resolveIsProduction('staging')).toBe(true);
+    expect(resolveIsProduction('production')).toBe(true);
+    expect(resolveIsProduction('development')).toBe(false);
+    expect(resolveIsProduction('test')).toBe(false);
+
+    const unsetCfg = createConfig({});
+    expect(unsetCfg.isProduction).toBe(true);
+    expect(unsetCfg.nodeEnv).toBe('production');
+    expect(() => createConfig({ CORS_ORIGIN: '*' })).toThrow(/wildcard/i);
+
+    const devCfg = createConfig({ NODE_ENV: 'development', CORS_ORIGIN: '*' });
+    expect(devCfg.isProduction).toBe(false);
+    expect(devCfg.nodeEnv).toBe('development');
+  });
+
+  it('throws clear startup errors for invalid PORT, rate-limit, and GEMINI_MODEL values', () => {
+    expect(() => createConfig({ PORT: '0' })).toThrow(/PORT/);
+    expect(() => createConfig({ PORT: '70000' })).toThrow(/PORT/);
+    expect(() => createConfig({ PORT: 'abc' })).toThrow(/PORT/);
+    expect(() => createConfig({ PORT: '' })).toThrow(/PORT/);
+
+    expect(() => createConfig({ RATE_LIMIT_WINDOW_MS: '0' })).toThrow(/RATE_LIMIT_WINDOW_MS/);
+    expect(() => createConfig({ RATE_LIMIT_API_MAX: '-5' })).toThrow(/RATE_LIMIT_API_MAX/);
+    expect(() => createConfig({ RATE_LIMIT_AI_MAX: '1.5' })).toThrow(/RATE_LIMIT_AI_MAX/);
+    expect(() => createConfig({ RATE_LIMIT_HEALTH_MAX: 'bad' })).toThrow(/RATE_LIMIT_HEALTH_MAX/);
+
+    expect(() => createConfig({ GEMINI_MODEL: '' })).toThrow(/GEMINI_MODEL/);
+    expect(() => createConfig({ GEMINI_MODEL: 'bad model!' })).toThrow(/GEMINI_MODEL/);
+
+    const valid = createConfig({
+      PORT: '9000',
+      RATE_LIMIT_WINDOW_MS: '60000',
+      RATE_LIMIT_API_MAX: '50',
+      RATE_LIMIT_AI_MAX: '10',
+      RATE_LIMIT_HEALTH_MAX: '40',
+      GEMINI_MODEL: 'gemini-3.8-flash',
+    });
+    expect(valid.port).toBe(9000);
+    expect(valid.rateLimitAiMax).toBe(10);
+  });
+
+  it('omits Authorization from CORS Access-Control-Allow-Headers preflight responses', async () => {
+    const request = (await import('supertest')).default;
+    const app = createApp();
+    const res = await request(app)
+      .options('/api/plan')
+      .set('Origin', 'http://localhost:5173')
+      .set('Access-Control-Request-Method', 'POST');
+
+    expect(res.status).toBe(204);
+    const allowed = String(res.headers['access-control-allow-headers'] ?? '');
+    expect(allowed).toContain('Content-Type');
+    expect(allowed).toContain('X-Health-Token');
+    expect(allowed).not.toContain('Authorization');
   });
 });
 

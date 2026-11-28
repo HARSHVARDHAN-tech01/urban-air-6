@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AIR_QUALITY, DEMO_SCENARIOS } from '@airwise/shared';
 import { GeminiPlanOutputSchema } from '@airwise/shared/schemas';
 import { createApp } from '../src/app.js';
+import { createConfig } from '../src/config.js';
 import { HttpError, errorHandler } from '../src/middleware/errorHandler.js';
 import { clearOpenMeteoCache } from '../src/services/airQualityService.js';
 
@@ -115,21 +116,17 @@ describe('Express API Security, Validation, and Error Handling', () => {
     expect(String(res.headers['referrer-policy'] ?? '')).toBe('strict-origin-when-cross-origin');
   });
 
-  it('enforces upgrade-insecure-requests in production, /api no-store, Vercel header parity, zero inline scripts/secrets, and X-Forwarded-For rate limiting', async () => {
-    const prevEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
-    try {
-      const prodApp = createApp();
-      const prodHealth = await invokeApp(prodApp, 'GET', '/health');
-      expect(String(prodHealth.headers['content-security-policy'] ?? '')).toContain(
-        'upgrade-insecure-requests',
-      );
-      const apiMissing = await invokeApp(prodApp, 'GET', '/api/unknown-route');
-      expect(apiMissing.status).toBe(404);
-      expect(apiMissing.headers['cache-control']).toBe('no-store');
-    } finally {
-      process.env.NODE_ENV = prevEnv;
-    }
+  it('enforces upgrade-insecure-requests when NODE_ENV is unset/production, /api no-store, Vercel header parity, zero inline scripts/secrets, and X-Forwarded-For rate limiting', async () => {
+    const prodConfig = createConfig({ NODE_ENV: undefined });
+    expect(prodConfig.isProduction).toBe(true);
+    const prodApp = createApp(prodConfig);
+    const prodHealth = await invokeApp(prodApp, 'GET', '/health');
+    expect(String(prodHealth.headers['content-security-policy'] ?? '')).toContain(
+      'upgrade-insecure-requests',
+    );
+    const apiMissing = await invokeApp(prodApp, 'GET', '/api/unknown-route');
+    expect(apiMissing.status).toBe(404);
+    expect(apiMissing.headers['cache-control']).toBe('no-store');
 
     const repoRoot = path.resolve(import.meta.dirname, '../..');
     const vercelCfg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'vercel.json'), 'utf8')) as {

@@ -19,11 +19,12 @@ import { buildPlanSystemPrompt, buildPlanUserPrompt } from './prompts.js';
 export type ModelCallStatus = 'idle' | 'gemini_ok' | 'fallback_no_key' | 'fallback_error';
 
 const planCache = new TtlCache<string, AirWisePlan>(5 * 60 * 1000, 120);
+const modelVerifyCache = new TtlCache<string, { verified: boolean | null }>(10 * 60 * 1000, 10);
 
 let lastModelCallStatus: ModelCallStatus = config.geminiApiKey ? 'idle' : 'fallback_no_key';
 let lastModelCallAt: string | null = null;
 let modelVerified: boolean | null = null;
-let verifyAttempted = false;
+let verifyInFlight: Promise<boolean | null> | null = null;
 
 export function getGeminiStatus() {
   return {
@@ -40,26 +41,36 @@ export function setModelCallStatus(status: ModelCallStatus): void {
 
 export function clearPlanCache(): void {
   planCache.clear();
+  modelVerifyCache.clear();
   resetGeminiSdkClient();
   lastModelCallStatus = config.geminiApiKey ? 'idle' : 'fallback_no_key';
   lastModelCallAt = null;
   modelVerified = null;
-  verifyAttempted = false;
+  verifyInFlight = null;
 }
 
+/** Verifies the active Gemini model once per 10-minute TTL window to avoid repeated API billing. */
 export async function verifyConfiguredModel(): Promise<boolean | null> {
   if (!config.geminiApiKey) {
     modelVerified = null;
     return null;
   }
-  if (verifyAttempted) return modelVerified;
-  verifyAttempted = true;
-  try {
-    modelVerified = await checkModelInSdkList(config.geminiModel);
-  } catch {
-    modelVerified = null;
+  const cached = modelVerifyCache.get(config.geminiModel);
+  if (cached) {
+    modelVerified = cached.verified;
+    return cached.verified;
   }
-  return modelVerified;
+  if (verifyInFlight) return verifyInFlight;
+
+  verifyInFlight = checkModelInSdkList(config.geminiModel)
+    .catch(() => null)
+    .then((verified) => {
+      modelVerified = verified;
+      modelVerifyCache.set(config.geminiModel, { verified });
+      verifyInFlight = null;
+      return verified;
+    });
+  return verifyInFlight;
 }
 
 function buildPlanCacheKey(airQuality: AirQualityData, profile: UserProfile): string {

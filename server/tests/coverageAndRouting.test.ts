@@ -7,7 +7,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AIR_QUALITY, DEMO_SCENARIOS, type HourlyPoint } from '@airwise/shared';
 import { createApp } from '../src/app.js';
-import { config } from '../src/config.js';
+import { config, createConfig } from '../src/config.js';
 import { runStructuredInteraction } from '../src/clients/geminiClient.js';
 import {
   UpstreamError,
@@ -15,7 +15,7 @@ import {
   fetchGeocodingRaw,
   isUpstreamFailure,
 } from '../src/clients/openMeteoClient.js';
-import { errorHandler } from '../src/middleware/errorHandler.js';
+import { createErrorHandler, errorHandler } from '../src/middleware/errorHandler.js';
 import {
   clearOpenMeteoCache,
   computeBestOutdoorWindow,
@@ -78,38 +78,33 @@ describe('Server branch coverage: static hosting, bundle routes, OpenMeteo, Gemi
     expect(unknownHealth.status).toBe(404);
   });
 
-  it('covers production CSP headers, non-retry errors, errorHandler variants, and hourly merges', async () => {
-    const prevEnv = process.env.NODE_ENV;
-    const prevCfgEnv = config.nodeEnv;
-    process.env.NODE_ENV = 'production';
-    config.nodeEnv = 'production';
-    try {
-      const prodApp = createApp();
-      const res = await request(prodApp).get('/health');
-      expect(res.headers['content-security-policy']).toContain('upgrade-insecure-requests');
+  it('covers production CSP headers, non-retry errors, errorHandler redaction, and hourly merges', async () => {
+    const prodCfg = createConfig({});
+    expect(prodCfg.isProduction).toBe(true);
+    const prodApp = createApp(prodCfg);
+    const res = await request(prodApp).get('/health');
+    expect(res.headers['content-security-policy']).toContain('upgrade-insecure-requests');
 
-      const prodRes = {
-        statusCode: 200,
-        headersSent: false,
-        body: null as Record<string, unknown> | null,
-        status(s: number) {
-          this.statusCode = s;
-          return this;
-        },
-        json(b: Record<string, unknown>) {
-          this.body = b;
-        },
-      };
-      errorHandler(new Error('secret db crash'), {} as never, prodRes as never, vi.fn());
-      expect(prodRes.body?.error).toBe('Internal server error');
-      errorHandler(null, {} as never, prodRes as never, vi.fn());
-      errorHandler({ status: 499 }, {} as never, prodRes as never, vi.fn());
-      errorHandler({ status: 'bad' }, {} as never, prodRes as never, vi.fn());
-      expect(prodRes.statusCode).toBe(500);
-    } finally {
-      process.env.NODE_ENV = prevEnv;
-      config.nodeEnv = prevCfgEnv;
-    }
+    const prodErrorMiddleware = createErrorHandler(prodCfg);
+    const prodRes = {
+      statusCode: 200,
+      headersSent: false,
+      body: null as Record<string, unknown> | null,
+      status(s: number) {
+        this.statusCode = s;
+        return this;
+      },
+      json(b: Record<string, unknown>) {
+        this.body = b;
+      },
+    };
+    prodErrorMiddleware(new Error('secret db crash'), {} as never, prodRes as never, vi.fn());
+    expect(prodRes.body?.error).toBe('Internal server error');
+    expect(JSON.stringify(prodRes.body)).not.toContain('secret db crash');
+    errorHandler(null, {} as never, prodRes as never, vi.fn());
+    errorHandler({ status: 499 }, {} as never, prodRes as never, vi.fn());
+    errorHandler({ status: 'bad' }, {} as never, prodRes as never, vi.fn());
+    expect(prodRes.statusCode).toBe(500);
 
     expect(isUpstreamFailure(new TypeError('bad url'))).toBe(true);
     expect(isUpstreamFailure(new SyntaxError('bad json'))).toBe(true);

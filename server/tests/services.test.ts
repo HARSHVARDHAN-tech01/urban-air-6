@@ -256,6 +256,7 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
     expect(plan.notice).toBeNull();
     expect(interactionsCreateMock).toHaveBeenCalledTimes(1);
     expect(interactionsCreateMock.mock.calls[0]?.[0]).toMatchObject({ store: false });
+    expect(interactionsCreateMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
     expect(getGeminiStatus().lastModelCallStatus).toBe('gemini_ok');
 
     // Second identical call hits planCache
@@ -300,18 +301,37 @@ describe('Gemini client, planService retry/fallback, and chatService privacy', (
     expect(getGeminiStatus().lastModelCallStatus).toBe('fallback_error');
   });
 
-  it('verifies configured model against models.list pager cleanly', async () => {
-    config.geminiApiKey = 'mock-gemini-key';
-    modelsListMock.mockResolvedValue({
-      async *[Symbol.asyncIterator]() {
-        yield { name: `models/${config.geminiModel}` };
-      },
-    });
-    expect(await verifyConfiguredModel()).toBe(true);
+  it('verifies configured model against models.list pager with AbortSignal and 10-minute TTL caching', async () => {
+    vi.useFakeTimers();
+    try {
+      config.geminiApiKey = 'mock-gemini-key';
+      modelsListMock.mockImplementation(async () => ({
+        async *[Symbol.asyncIterator]() {
+          yield { name: `models/${config.geminiModel}` };
+        },
+      }));
+
+      const [r1, r2, r3] = await Promise.all([
+        verifyConfiguredModel(),
+        verifyConfiguredModel(),
+        verifyConfiguredModel(),
+      ]);
+      expect([r1, r2, r3]).toEqual([true, true, true]);
+      expect(modelsListMock).toHaveBeenCalledTimes(1);
+      expect(modelsListMock.mock.calls[0]?.[0]?.config?.abortSignal).toBeInstanceOf(AbortSignal);
+
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000 + 50);
+      expect(await verifyConfiguredModel()).toBe(true);
+      expect(modelsListMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
 
     clearPlanCache();
-    modelsListMock.mockRejectedValue(new Error('Network down'));
+    modelsListMock.mockRejectedValueOnce(new Error('Network down'));
     expect(await verifyConfiguredModel()).toBeNull();
+    expect(await verifyConfiguredModel()).toBeNull();
+    expect(modelsListMock).toHaveBeenCalledTimes(3);
 
     // Direct geminiClient guards when API key missing or model unmatched
     config.geminiApiKey = '';
