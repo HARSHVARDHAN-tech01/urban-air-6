@@ -62,9 +62,16 @@ function setNoStoreHeaders(
 
 function mountApiRoutes(app: Express, appConfig: ServerConfig): void {
   const limiters = createRateLimiters(appConfig);
-  app.use('/health', setNoStoreHeaders, limiters.healthRateLimiter, createHealthRouter(appConfig));
+  const corsMiddleware = buildCorsMiddleware(appConfig.corsOrigins);
+  app.use(
+    '/health',
+    corsMiddleware,
+    setNoStoreHeaders,
+    limiters.healthRateLimiter,
+    createHealthRouter(appConfig),
+  );
 
-  app.use('/api', setNoStoreHeaders, limiters.apiRateLimiter);
+  app.use('/api', corsMiddleware, setNoStoreHeaders, limiters.apiRateLimiter);
   app.use('/api/locations', createLocationsRouter());
   app.use('/api/air-quality', createAirQualityRouter());
   app.use('/api/plan', createPlanRouter(limiters.aiRateLimiter, appConfig));
@@ -116,7 +123,6 @@ export function createApp(appConfig: ServerConfig = getConfig()): Express {
     res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
     next();
   });
-  app.use(buildCorsMiddleware(appConfig.corsOrigins));
   app.use(express.json({ limit: '256kb' }));
 
   mountApiRoutes(app, appConfig);

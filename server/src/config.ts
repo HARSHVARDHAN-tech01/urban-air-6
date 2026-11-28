@@ -99,6 +99,24 @@ function resolveVercelOrigins(env: {
     .map((v) => `https://${v.trim()}`);
 }
 
+function resolveDefaultCorsOrigins(env: NodeJS.ProcessEnv, vercelHosts: string[]): string[] {
+  const rawPort = env.PORT?.trim() ?? '';
+  const portOrigins = /^\d+$/.test(rawPort)
+    ? [`http://localhost:${rawPort}`, `http://127.0.0.1:${rawPort}`]
+    : [];
+  return Array.from(
+    new Set([
+      'http://localhost:5173',
+      'http://localhost:8080',
+      'http://127.0.0.1:8080',
+      'http://localhost:4173',
+      'http://127.0.0.1:4173',
+      ...portOrigins,
+      ...vercelHosts,
+    ]),
+  );
+}
+
 /**
  * Parses allowed CORS origins from env CSV + Vercel hostnames, failing closed on wildcards
  * whenever the active environment is treated as production.
@@ -112,13 +130,7 @@ export function parseCorsOrigins(
   const isProd = typeof envOrIsProd === 'boolean' ? envOrIsProd : resolveIsProduction(envOrIsProd);
 
   if (!raw?.trim()) {
-    const defaults = [
-      'http://localhost:5173',
-      'http://localhost:8080',
-      'http://localhost:4173',
-      'http://127.0.0.1:4173',
-    ];
-    return Array.from(new Set([...defaults, ...vercelHosts]));
+    return resolveDefaultCorsOrigins(env, vercelHosts);
   }
   const origins = raw
     .split(',')

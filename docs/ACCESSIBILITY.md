@@ -21,7 +21,7 @@ AirWise is engineered so households across vision needs, assistive technologies,
 
 <!-- EVIDENCE_ACCESSIBILITY:START -->
 
-**Real Chrome Audit Metrics** (Captured `2026-11-27T19:07:21.430Z`):
+**Real Chrome Audit Metrics** (Captured `2026-11-28T08:22:49.111Z`):
 
 - **Lighthouse Accessibility Score**: **100 / 100**
 - **Chromium `axe-core` WCAG 2.1 AA + `color-contrast`**: **0 violations** in Light mode and **0 violations** in Dark mode (`e2e/accessibilityAndRecovery.spec.ts`)

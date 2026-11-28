@@ -129,7 +129,7 @@ export function LocationSearch({
   useOutsideDismiss(containerRef, dismissDropdown);
 
   function commitSelection(loc: LocationResult) {
-    search.setQuery([loc.name, loc.admin1, loc.country].filter(Boolean).join(', '));
+    search.commitQueryLabel([loc.name, loc.admin1, loc.country].filter(Boolean).join(', '));
     search.setIsOpen(false);
     search.setActiveIndex(-1);
     onSelectLocation(loc);

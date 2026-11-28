@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LocationResult } from '@airwise/shared';
 import { ApiRequestError, searchCities } from '../lib/api.js';
 
@@ -13,6 +13,7 @@ const FRIENDLY_UNAVAILABLE = 'Location service is temporarily unavailable. Pleas
 
 function useDebouncedCityEffect(
   query: string,
+  handledQueryRef: RefObject<string | null>,
   actions: {
     onHits: (hits: LocationResult[]) => void;
     onFailure: (err: unknown, attempted: string) => void;
@@ -28,8 +29,10 @@ function useDebouncedCityEffect(
       onHits([]);
       return;
     }
+    if (handledQueryRef.current === trimmed) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
+      if (handledQueryRef.current === trimmed) return;
       void (async () => {
         onBeforeFetch();
         try {
@@ -45,7 +48,7 @@ function useDebouncedCityEffect(
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, onHits, onFailure, onBeforeFetch, onDone]);
+  }, [query, handledQueryRef, onHits, onFailure, onBeforeFetch, onDone]);
 }
 
 function useSearchFeedbackCore() {
@@ -134,15 +137,20 @@ function useAutocompleteHandlers(query: string, core: ReturnType<typeof useSearc
   };
 }
 
-function useCitySearchActions(query: string, core: ReturnType<typeof useSearchFeedbackCore>) {
+function useCitySearchActions(
+  query: string,
+  core: ReturnType<typeof useSearchFeedbackCore>,
+  handledQueryRef: RefObject<string | null>,
+) {
   const auto = useAutocompleteHandlers(query, core);
 
   const submitDirectLookup = useCallback(
     async (trimmedQuery: string): Promise<LocationResult | null> => {
+      handledQueryRef.current = trimmedQuery;
       core.setIsSearching(true);
-      core.clearErrorState();
       try {
         const first = (await searchCities(trimmedQuery))[0] ?? null;
+        core.clearErrorState();
         if (!first) {
           core.setSearchError('No matching city found. Try another spelling or nearby city.');
           core.setSearchErrorKind('not_found');
@@ -155,7 +163,7 @@ function useCitySearchActions(query: string, core: ReturnType<typeof useSearchFe
         core.setIsSearching(false);
       }
     },
-    [core],
+    [core, handledQueryRef],
   );
 
   const retrySearch = useCallback(async (): Promise<LocationResult | null> => {
@@ -163,10 +171,12 @@ function useCitySearchActions(query: string, core: ReturnType<typeof useSearchFe
     const retryQuery = attempt?.query.length ? attempt.query : query.trim();
     if (retryQuery.length < 2) return null;
     if (attempt?.mode === 'submit') return submitDirectLookup(retryQuery);
+    handledQueryRef.current = retryQuery;
     core.setIsSearching(true);
-    core.clearErrorState();
     try {
-      auto.handleAutocompleteHits(await searchCities(retryQuery));
+      const hits = await searchCities(retryQuery);
+      core.clearErrorState();
+      auto.handleAutocompleteHits(hits);
       return null;
     } catch (err) {
       auto.handleAutocompleteFailure(err, retryQuery);
@@ -174,7 +184,7 @@ function useCitySearchActions(query: string, core: ReturnType<typeof useSearchFe
     } finally {
       core.setIsSearching(false);
     }
-  }, [core, query, submitDirectLookup, auto]);
+  }, [core, query, handledQueryRef, submitDirectLookup, auto]);
 
   return { ...auto, submitDirectLookup, retrySearch };
 }
@@ -184,11 +194,22 @@ function useCitySearchActions(query: string, core: ReturnType<typeof useSearchFe
  * dropdown suggestions, retry recovery, and submit lookups for `LocationSearch`.
  */
 export function useLocationSearch() {
-  const [query, setQuery] = useState('');
+  const [query, setQueryState] = useState('');
+  const handledQueryRef = useRef<string | null>(null);
   const core = useSearchFeedbackCore();
-  const actions = useCitySearchActions(query, core);
+  const actions = useCitySearchActions(query, core, handledQueryRef);
 
-  useDebouncedCityEffect(query, {
+  const setQuery = useCallback((next: string) => {
+    handledQueryRef.current = null;
+    setQueryState(next);
+  }, []);
+
+  const commitQueryLabel = useCallback((label: string) => {
+    handledQueryRef.current = label.trim();
+    setQueryState(label);
+  }, []);
+
+  useDebouncedCityEffect(query, handledQueryRef, {
     onHits: actions.handleAutocompleteHits,
     onFailure: actions.handleAutocompleteFailure,
     onBeforeFetch: actions.handleBeforeFetch,
@@ -198,6 +219,7 @@ export function useLocationSearch() {
   return {
     query,
     setQuery,
+    commitQueryLabel,
     results: core.results,
     isOpen: core.isOpen,
     setIsOpen: core.setIsOpen,

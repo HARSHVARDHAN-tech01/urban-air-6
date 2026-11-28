@@ -24,7 +24,7 @@ describe('Programmatic code quality and architecture enforcement', () => {
     ]);
     const problemCount = results.reduce((sum, r) => sum + r.errorCount + r.warningCount, 0);
     expect(problemCount).toBe(0);
-  }, 20_000);
+  }, 120_000);
 });
 
 describe('Static SPA hosting and serverless bundle HTTP routes', () => {

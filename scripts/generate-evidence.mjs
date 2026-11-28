@@ -136,6 +136,19 @@ async function waitForHealth(port) {
 }
 
 async function resolveChromePath() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
+    return process.env.CHROME_PATH;
+  }
+  const candidates = [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
   try {
     const { chromium } = await import('playwright');
     const exe = chromium.executablePath();
@@ -147,6 +160,7 @@ async function resolveChromePath() {
 
 async function ensureLighthouseReport() {
   const lhPath = path.join(ROOT, 'docs/lighthouse-report.json');
+  const tmpPath = path.join(ROOT, 'docs/.lighthouse-report.tmp.json');
   if (fs.existsSync(lhPath) && !refreshLighthouse) return readLighthouse(lhPath);
 
   const port = 4179;
@@ -161,22 +175,33 @@ async function ensureLighthouseReport() {
     const chromePath = await resolveChromePath();
     console.log('[evidence] Capturing headless Chrome Lighthouse audit...');
     execSync(
-      `npx --yes lighthouse http://127.0.0.1:${port} --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless" --output=json --output-path=docs/lighthouse-report.json --quiet`,
+      `npx --yes lighthouse http://127.0.0.1:${port} --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless" --output=json --output-path=docs/.lighthouse-report.tmp.json --quiet`,
       {
         cwd: ROOT,
         env: { ...process.env, ...(chromePath ? { CHROME_PATH: chromePath } : {}) },
         stdio: 'inherit',
       },
     );
+    if (fs.existsSync(tmpPath)) {
+      const parsed = JSON.parse(fs.readFileSync(tmpPath, 'utf8'));
+      if (!parsed.runtimeError && parsed.categories?.performance?.score !== null) {
+        fs.renameSync(tmpPath, lhPath);
+      }
+    }
   } catch (err) {
     console.warn(
       `[evidence] Lighthouse capture skipped: ${err instanceof Error ? err.message : 'unavailable'}`,
     );
   } finally {
+    fs.rmSync(tmpPath, { force: true });
     serverProc.kill();
   }
 
-  return fs.existsSync(lhPath) ? readLighthouse(lhPath) : null;
+  if (!fs.existsSync(lhPath)) return null;
+  const parsed = JSON.parse(fs.readFileSync(lhPath, 'utf8'));
+  return parsed.runtimeError || parsed.categories?.performance?.score === null
+    ? null
+    : readLighthouse(lhPath);
 }
 
 function readLighthouse(lhPath) {
